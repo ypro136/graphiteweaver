@@ -1,0 +1,651 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Harness CLI Command Definitions",
+  "type": "object",
+  "properties": {
+    "name": {
+      "const": "graphiteweaver"
+    },
+    "version": {
+      "type": "string"
+    },
+    "description": "Graph-first LLM GraphiteWeaver for software development",
+    "globalOptions": [
+      {
+        "flags": "-c, --config <PATH>",
+        "description": "Config file path (default: ~/.config/graphiteweaver/config.yaml)"
+      },
+      {
+        "flags": "-p, --project <PATH>",
+        "description": "Project root path (default: auto-detect)"
+      },
+      {
+        "flags": "-g, --graph <ID>",
+        "description": "Graph ID to use (default: from project or 'single-loop')"
+      },
+      {
+        "flags": "-v, --verbose",
+        "description": "Verbose output"
+      },
+      {
+        "flags": "-q, --quiet",
+        "description": "Quiet mode (errors only)"
+      },
+      {
+        "flags": "--no-color",
+        "description": "Disable color output"
+      },
+      {
+        "flags": "--json",
+        "description": "Output as JSON"
+      }
+    ],
+    "commands": [
+      {
+        "name": "run",
+        "description": "Execute a graph with optional task prompt",
+        "arguments": [
+          {
+            "name": "task_prompt",
+            "description": "Task description",
+            "required": false
+          }
+        ],
+        "options": [
+          {
+            "flags": "-g, --graph <ID>",
+            "description": "Graph ID (default: project default or 'single-loop')"
+          },
+          {
+            "flags": "-r, --resume <CHECKPOINT_ID>",
+            "description": "Resume from checkpoint"
+          },
+          {
+            "flags": "--continue",
+            "description": "Continue last run in project"
+          },
+          {
+            "flags": "--vars <KEY=VALUE>...",
+            "description": "Initial variables (repeatable)"
+          },
+          {
+            "flags": "--watch",
+            "description": "Watch mode: re-run on file changes"
+          },
+          {
+            "flags": "--dry-run",
+            "description": "Validate graph without executing"
+          },
+          {
+            "flags": "--json",
+            "description": "Output as JSON"
+          },
+          {
+            "flags": "-p, --project <PATH>",
+            "description": "Project root path (default: auto-detect)"
+          },
+          {
+            "flags": "-y, --yes",
+            "description": "Auto-approve human-in-the-loop prompts (non-interactive)"
+          }
+        ],
+        "examples": [
+          "graphiteweaver run \"Add user authentication\"",
+          "graphiteweaver run --graph planner \"Refactor database layer\"",
+          "graphiteweaver run --resume chk-abc123",
+          "graphiteweaver run --continue",
+          "graphiteweaver run --vars \"ISSUE_NUMBER=42\" --vars \"PRIORITY=high\""
+        ]
+      },
+      {
+        "name": "run:report",
+        "description": "Execute a graph with full context logging and generate a human-readable report",
+        "arguments": [
+          {
+            "name": "task_prompt",
+            "description": "Task description",
+            "required": false
+          }
+        ],
+        "options": [
+          {
+            "flags": "-g, --graph <ID>",
+            "description": "Graph ID (default: project default or 'semif-loop')"
+          },
+          {
+            "flags": "-r, --resume <CHECKPOINT_ID>",
+            "description": "Resume from checkpoint"
+          },
+          {
+            "flags": "--continue",
+            "description": "Continue last run in project"
+          },
+          {
+            "flags": "--vars <KEY=VALUE>...",
+            "description": "Initial variables (repeatable)"
+          },
+          {
+            "flags": "--output <PATH>",
+            "description": "Output file path for the report (default: .graphiteweaver/runs/<run-id>/report.txt)"
+          },
+          {
+            "flags": "--seed <NUMBER>",
+            "description": "Random seed for reproducible simulation"
+          },
+          {
+            "flags": "--config <PATH>",
+            "description": "Simulation config JSON file"
+          },
+          {
+            "flags": "--vars-file <PATH>",
+            "description": "Initial variables from JSON file"
+          },
+          {
+            "flags": "--include-full-context",
+            "description": "Include full context snapshots in report"
+          },
+          {
+            "flags": "--no-simulation",
+            "description": "Disable simulation (run through daemon)"
+          },
+          {
+            "flags": "--simulate-all",
+            "description": "Simulate all nodes locally (no daemon)"
+          }
+        ],
+        "examples": [
+          "graphiteweaver run:report \"Add user authentication\"",
+          "graphiteweaver run:report --graph semif-loop --seed 42 \"Refactor database layer\"",
+          "graphiteweaver run:report --output ./my-report.txt --include-full-context"
+        ]
+      },
+      {
+        "name": "graph",
+        "description": "Graph management",
+        "subcommands": [
+          {
+            "name": "list",
+            "description": "List available graphs"
+          },
+          {
+            "name": "show",
+            "description": "Show graph definition",
+            "arguments": [
+              {
+                "name": "graph_id",
+                "required": true
+              }
+            ]
+          },
+          {
+            "name": "create",
+            "description": "Create new graph (opens editor)",
+            "arguments": [
+              {
+                "name": "name",
+                "required": true
+              }
+            ]
+          },
+          {
+            "name": "edit",
+            "description": "Edit graph in editor",
+            "arguments": [
+              {
+                "name": "graph_id",
+                "required": true
+              }
+            ]
+          },
+          {
+            "name": "delete",
+            "description": "Delete graph",
+            "arguments": [
+              {
+                "name": "graph_id",
+                "required": true
+              }
+            ]
+          },
+          {
+            "name": "export",
+            "description": "Export graph to JSON file",
+            "arguments": [
+              {
+                "name": "graph_id",
+                "required": true
+              },
+              {
+                "name": "file",
+                "required": false
+              }
+            ]
+          },
+          {
+            "name": "import",
+            "description": "Import graph from JSON file",
+            "arguments": [
+              {
+                "name": "file",
+                "required": true
+              }
+            ]
+          },
+          {
+            "name": "validate",
+            "description": "Validate graph structure",
+            "arguments": [
+              {
+                "name": "graph_id",
+                "required": true
+              }
+            ]
+          },
+          {
+            "name": "template",
+            "description": "Create graph from template",
+            "arguments": [
+              {
+                "name": "name",
+                "required": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "project",
+        "description": "Project management",
+        "subcommands": [
+          {
+            "name": "list",
+            "description": "List all projects"
+          },
+          {
+            "name": "create",
+            "description": "Create new project",
+            "arguments": [
+              {
+                "name": "name",
+                "required": true
+              },
+              {
+                "name": "path",
+                "required": false
+              }
+            ]
+          },
+          {
+            "name": "open",
+            "description": "Open project (set as current)",
+            "arguments": [
+              {
+                "name": "name",
+                "required": true
+              }
+            ]
+          },
+          {
+            "name": "close",
+            "description": "Close current project"
+          },
+          {
+            "name": "info",
+            "description": "Show project info",
+            "arguments": [
+              {
+                "name": "name",
+                "required": false
+              }
+            ]
+          },
+          {
+            "name": "delete",
+            "description": "Delete project",
+            "arguments": [
+              {
+                "name": "name",
+                "required": true
+              }
+            ]
+          },
+          {
+            "name": "init",
+            "description": "Initialize graphiteweaver in existing directory",
+            "arguments": [
+              {
+                "name": "path",
+                "required": false
+              }
+            ]
+          },
+          {
+            "name": "graph",
+            "description": "Set default graph for project",
+            "arguments": [
+              {
+                "name": "name",
+                "required": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "config",
+        "description": "Configuration management",
+        "subcommands": [
+          {
+            "name": "init",
+            "description": "Create default config file"
+          },
+          {
+            "name": "edit",
+            "description": "Open config in $EDITOR"
+          },
+          {
+            "name": "show",
+            "description": "Show effective config (all overrides resolved)"
+          },
+          {
+            "name": "get",
+            "description": "Get config value (dot notation)",
+            "arguments": [
+              {
+                "name": "path",
+                "required": true
+              }
+            ]
+          },
+          {
+            "name": "set",
+            "description": "Set config value",
+            "arguments": [
+              {
+                "name": "path",
+                "required": true
+              },
+              {
+                "name": "value",
+                "required": true
+              }
+            ]
+          },
+          {
+            "name": "unset",
+            "description": "Reset config value to default",
+            "arguments": [
+              {
+                "name": "path",
+                "required": true
+              }
+            ]
+          },
+          {
+            "name": "validate",
+            "description": "Validate config file"
+          },
+          {
+            "name": "paths",
+            "description": "Show config file locations"
+          },
+          {
+            "name": "schema",
+            "description": "Output JSON schema"
+          }
+        ]
+      },
+      {
+        "name": "skill",
+        "description": "Skill management",
+        "subcommands": [
+          {
+            "name": "list",
+            "description": "List discovered skills"
+          },
+          {
+            "name": "show",
+            "description": "Show skill frontmatter",
+            "arguments": [
+              {
+                "name": "skill_name",
+                "required": true
+              }
+            ]
+          },
+          {
+            "name": "load",
+            "description": "Load and show full skill content",
+            "arguments": [
+              {
+                "name": "skill_name",
+                "required": true
+              }
+            ]
+          },
+          {
+            "name": "discover",
+            "description": "Re-scan for skills"
+          },
+          {
+            "name": "create",
+            "description": "Create new skill file",
+            "arguments": [
+              {
+                "name": "name",
+                "required": true
+              },
+              {
+                "name": "path",
+                "required": false
+              }
+            ]
+          },
+          {
+            "name": "edit",
+            "description": "Edit skill in $EDITOR",
+            "arguments": [
+              {
+                "name": "skill_name",
+                "required": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "agent",
+        "description": "Agent management",
+        "subcommands": [
+          {
+            "name": "list",
+            "description": "List configured agents"
+          },
+          {
+            "name": "show",
+            "description": "Show agent configuration",
+            "arguments": [
+              {
+                "name": "agent_id",
+                "required": true
+              }
+            ]
+          },
+          {
+            "name": "create",
+            "description": "Create new agent config",
+            "arguments": [
+              {
+                "name": "id",
+                "required": true
+              }
+            ]
+          },
+          {
+            "name": "edit",
+            "description": "Edit agent in $EDITOR",
+            "arguments": [
+              {
+                "name": "agent_id",
+                "required": true
+              }
+            ]
+          },
+          {
+            "name": "delete",
+            "description": "Delete agent config",
+            "arguments": [
+              {
+                "name": "agent_id",
+                "required": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "checkpoint",
+        "description": "Checkpoint management",
+        "subcommands": [
+          {
+            "name": "list",
+            "description": "List checkpoints",
+            "arguments": [
+              {
+                "name": "graph_id",
+                "required": false
+              }
+            ]
+          },
+          {
+            "name": "show",
+            "description": "Show checkpoint details",
+            "arguments": [
+              {
+                "name": "checkpoint_id",
+                "required": true
+              }
+            ]
+          },
+          {
+            "name": "restore",
+            "description": "Restore from checkpoint",
+            "arguments": [
+              {
+                "name": "checkpoint_id",
+                "required": true
+              }
+            ]
+          },
+          {
+            "name": "delete",
+            "description": "Delete checkpoint",
+            "arguments": [
+              {
+                "name": "checkpoint_id",
+                "required": true
+              }
+            ]
+          },
+          {
+            "name": "prune",
+            "description": "Delete checkpoints older than N days (default: 30)",
+            "arguments": [
+              {
+                "name": "days",
+                "required": false
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "daemon",
+        "description": "Backend daemon control",
+        "subcommands": [
+          {
+            "name": "start",
+            "description": "Start backend daemon"
+          },
+          {
+            "name": "stop",
+            "description": "Stop backend daemon"
+          },
+          {
+            "name": "restart",
+            "description": "Restart backend daemon"
+          },
+          {
+            "name": "status",
+            "description": "Show daemon status"
+          },
+          {
+            "name": "logs",
+            "description": "Show daemon logs",
+            "options": [
+              {
+                "flags": "-f, --follow",
+                "description": "Follow log output"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "doctor",
+        "description": "Run diagnostics and health checks",
+        "options": [
+          {
+            "flags": "--fix",
+            "description": "Attempt to fix issues"
+          },
+          {
+            "flags": "--json",
+            "description": "Output as JSON"
+          }
+        ]
+      },
+      {
+        "name": "repl",
+        "description": "Start interactive REPL session",
+        "options": [
+          {
+            "flags": "--project <PATH>",
+            "description": "Project to use"
+          },
+          {
+            "flags": "--graph <ID>",
+            "description": "Graph to use"
+          }
+        ]
+      },
+      {
+        "name": "version",
+        "description": "Show version info",
+        "options": [
+          {
+            "flags": "--json",
+            "description": "Output as JSON"
+          }
+        ]
+      }
+    ],
+    "exitCodes": {
+      "0": "Success",
+      "1": "General error",
+      "2": "Invalid arguments",
+      "3": "Config error",
+      "4": "Project not found",
+      "5": "Graph not found",
+      "6": "Graph validation failed",
+      "7": "Execution failed",
+      "8": "Budget exceeded",
+      "9": "Permission denied",
+      "10": "Daemon error",
+      "11": "Checkpoint error",
+      "12": "Skill error",
+      "13": "Agent error",
+      "130": "Interrupted (SIGINT)"
+    }
+  }
+}

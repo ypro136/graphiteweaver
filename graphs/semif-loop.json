@@ -1,0 +1,241 @@
+{
+  "id": "semif-loop",
+  "name": "SemIf Decision with Fan-out Scope and Loop Edge",
+  "description": "Demonstrates a tagged fan-out group with a frozen outer scope and a tagged constant, a top-level SemIf Decision that routes the accepted batch and loops the revise branch back into the fan-out controller.",
+  "version": 5,
+  "nodes": [
+    {
+      "id": "tasks",
+      "type": "task-planner",
+      "position": { "x": 0, "y": 0 },
+      "config": {
+        "description": "Provides the array of work items for the fan-out",
+        "operation": "list",
+        "autoSync": true,
+        "tasks": [
+          { "id": "t1", "title": "Check parser", "status": "pending" },
+          { "id": "t2", "title": "Check tests", "status": "pending" },
+          { "id": "t3", "title": "Check docs", "status": "pending" }
+        ]
+      }
+    },
+    {
+      "id": "fan",
+      "type": "array-fanout",
+      "position": { "x": 260, "y": 120 },
+      "config": {
+        "description": "Runs the review group once per task",
+        "itemType": "any",
+        "maxConcurrency": 2,
+        "stopOnFirstError": false,
+        "groupName": "review-group"
+      }
+    },
+    {
+      "id": "reason",
+      "type": "reasoner",
+      "position": { "x": 520, "y": 40 },
+      "config": { "description": "Reviews the current task" },
+      "fanoutGroup": "review-group"
+    },
+    {
+      "id": "constant",
+      "type": "text-input",
+      "position": { "x": 520, "y": 240 },
+      "config": { "text": "Review: " },
+      "fanoutGroup": "review-group"
+    },
+    {
+      "id": "append",
+      "type": "text-append",
+      "position": { "x": 780, "y": 120 },
+      "config": { "separator": " " },
+      "fanoutGroup": "review-group"
+    },
+    {
+      "id": "gate",
+      "type": "verification",
+      "position": { "x": 1040, "y": 120 },
+      "config": {
+        "question": {
+          "id": "question-gate",
+          "prompt": "Does the reviewed task pass?",
+          "options": [
+            { "id": "opt-yes", "label": "Yes" },
+            { "id": "opt-no", "label": "No" }
+          ]
+        },
+        "correctOptionId": "opt-yes",
+        "threshold": 0.5,
+        "minConfidence": 0
+      },
+      "fanoutGroup": "review-group",
+      "dynamicPorts": {
+        "outputs": [
+          {
+            "id": "opt-yes",
+            "name": "Yes",
+            "type": "any",
+            "description": "Answer option \"Yes\" — emits the incoming payload when selected"
+          },
+          {
+            "id": "opt-no",
+            "name": "No",
+            "type": "any",
+            "description": "Answer option \"No\" — emits the incoming payload when selected"
+          }
+        ]
+      }
+    },
+    {
+      "id": "collector",
+      "type": "build-run",
+      "position": { "x": 520, "y": 400 },
+      "config": {
+        "description": "Consumes the fan-out aggregate once, after the last element",
+        "command": "echo collect",
+        "captureOutput": true,
+        "requireApproval": false
+      }
+    },
+    {
+      "id": "decision",
+      "type": "semif",
+      "position": { "x": 780, "y": 400 },
+      "config": {
+        "question": {
+          "id": "question-review",
+          "prompt": "Accept this batch or revise it?",
+          "options": [
+            { "id": "opt-revise", "label": "Revise" },
+            { "id": "opt-accept", "label": "Accept" }
+          ]
+        },
+        "minConfidence": 0
+      },
+      "dynamicPorts": {
+        "outputs": [
+          {
+            "id": "opt-revise",
+            "name": "Revise",
+            "type": "any",
+            "description": "Answer option \"Revise\" — emits the incoming payload when selected"
+          },
+          {
+            "id": "opt-accept",
+            "name": "Accept",
+            "type": "any",
+            "description": "Answer option \"Accept\" — emits the incoming payload when selected"
+          }
+        ]
+      }
+    },
+    {
+      "id": "done",
+      "type": "build-run",
+      "position": { "x": 1040, "y": 400 },
+      "config": {
+        "description": "Accepted batch",
+        "command": "echo done",
+        "captureOutput": true,
+        "requireApproval": false
+      }
+    },
+    {
+      "id": "reconsider",
+      "type": "text-input",
+      "position": { "x": 1040, "y": 560 },
+      "config": { "text": "Reconsider the batch" }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-items",
+      "source": "tasks",
+      "target": "fan",
+      "sourceHandle": "tasks",
+      "targetHandle": "items",
+      "condition": "success"
+    },
+    {
+      "id": "e-item",
+      "source": "fan",
+      "target": "reason",
+      "sourceHandle": "item",
+      "targetHandle": "task",
+      "condition": "success"
+    },
+    {
+      "id": "e-reason",
+      "source": "reason",
+      "target": "append",
+      "sourceHandle": "reasoning",
+      "targetHandle": "first",
+      "condition": "success"
+    },
+    {
+      "id": "e-constant",
+      "source": "constant",
+      "target": "append",
+      "sourceHandle": "text",
+      "targetHandle": "second",
+      "condition": "success"
+    },
+    {
+      "id": "e-append",
+      "source": "append",
+      "target": "gate",
+      "sourceHandle": "text",
+      "targetHandle": "context",
+      "condition": "success"
+    },
+    {
+      "id": "e-aggregate",
+      "source": "fan",
+      "target": "collector",
+      "sourceHandle": "success",
+      "targetHandle": "args",
+      "condition": "success"
+    },
+    {
+      "id": "e-collect",
+      "source": "collector",
+      "target": "decision",
+      "sourceHandle": "stdout",
+      "targetHandle": "context",
+      "condition": "success"
+    },
+    {
+      "id": "e-loop-revise",
+      "source": "decision",
+      "target": "reconsider",
+      "sourceHandle": "opt-revise",
+      "condition": "success",
+      "loop": true
+    },
+    {
+      "id": "e-loop-back",
+      "source": "reconsider",
+      "target": "decision",
+      "sourceHandle": "text",
+      "targetHandle": "context",
+      "condition": "success",
+      "loop": true
+    },
+    {
+      "id": "e-accept",
+      "source": "decision",
+      "target": "done",
+      "sourceHandle": "opt-accept",
+      "targetHandle": "command",
+      "condition": "success"
+    }
+  ],
+  "viewport": { "x": 0, "y": 0, "zoom": 1 },
+  "metadata": {
+    "entryPoints": ["tasks"],
+    "globalConfig": { "maxParallelNodes": 4 }
+  },
+  "createdAt": 0,
+  "updatedAt": 0
+}

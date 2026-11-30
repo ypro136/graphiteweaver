@@ -1,0 +1,7 @@
+"""Plugin system - Phase 2+ implementation.
+
+This is a stub for Phase 1. Real plugin system will be implemented in Phase 2.
+"""
+
+# Phase 2+ implementation - stub for Phase 1
+# Real plugin system will be implemented in Phase 2

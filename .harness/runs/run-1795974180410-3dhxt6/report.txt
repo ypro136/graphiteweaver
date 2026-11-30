@@ -1,0 +1,190 @@
+================================================================================
+HARNESS EXECUTION REPORT
+================================================================================
+
+Run ID:       run-42-1795974180508
+Graph ID:     current-graph
+Graph Name:   test
+Status:       COMPLETED
+Started:      2026-11-29T17:43:00.508Z
+Ended:        2026-11-29T17:43:00.539Z
+Duration:     31ms
+
+--------------------------------------------------------------------------------
+EXECUTION SUMMARY
+--------------------------------------------------------------------------------
+Total Nodes:        14
+Completed Nodes:    10
+Failed Nodes:       0
+Total Edges:        20
+Loop Traversals:    0
+Fan-out Expansions: 0
+Total Duration:     31ms
+Total Log Entries:  39
+
+--------------------------------------------------------------------------------
+NODE EXECUTION SUMMARY
+--------------------------------------------------------------------------------
+
+  prompt-engineer-1795952120033 (prompt-engineer)
+    Executions:     1
+    Status:         completed
+    Total Duration: 0ms
+    Last End:         2026-11-29T17:43:00.529Z
+    Outputs:
+      task: Clarified task from user prompt
+      task_success: Clarified task from user prompt
+      task_always: Clarified task from user prompt
+
+  planner-1795952122951 (planner)
+    Executions:     1
+    Status:         completed
+    Total Duration: 0ms
+    Last End:         2026-11-29T17:43:00.531Z
+    Outputs:
+      plan: {"steps":["Step 1","Step 2","Step 3"],"task":"Clarified task from user prompt"}
+      plan_success: {"steps":["Step 1","Step 2","Step 3"],"task":"Clarified task from user prompt"}
+      plan_always: {"steps":["Step 1","Step 2","Step 3"],"task":"Clarified task from user prompt"}
+
+  task-planner-1795952127593 (task-planner)
+    Executions:     1
+    Status:         completed
+    Total Duration: 0ms
+    Last End:         2026-11-29T17:43:00.532Z
+    Outputs:
+      tasks: [{"id":"t1","title":"Step 1","status":"pending"},{"id":"t2","title":"Step 2","status":"pending"},{"i...
+      tasks_success: [{"id":"t1","title":"Step 1","status":"pending"},{"id":"t2","title":"Step 2","status":"pending"},{"i...
+      tasks_always: [{"id":"t1","title":"Step 1","status":"pending"},{"id":"t2","title":"Step 2","status":"pending"},{"i...
+
+  array-fanout-1795952132727 (array-fanout)
+    Executions:     1
+    Status:         completed
+    Total Duration: 0ms
+    Last End:         2026-11-29T17:43:00.538Z
+    Outputs:
+      success: [{"decision":{"approved":false}},{"decision":{"approved":true}},{"decision":{"approved":false}},{"de...
+      failure: []
+      always: {"results":[{"decision":{"approved":false}},{"decision":{"approved":true}},{"decision":{"approved":f...
+      groupResult: {"elements":[{"index":0,"status":"completed","result":{"decision":{"approved":false}},"terminals":["...
+
+  human-in-the-loop-1795952342087__fanout_0 (human-in-the-loop)
+    Executions:     1
+    Status:         completed
+    Total Duration: 0ms
+    Last End:         2026-11-29T17:43:00.538Z
+    Outputs:
+      decision: {"approved":false}
+
+  human-in-the-loop-1795952342087__fanout_1 (human-in-the-loop)
+    Executions:     1
+    Status:         completed
+    Total Duration: 0ms
+    Last End:         2026-11-29T17:43:00.538Z
+    Outputs:
+      decision: {"approved":true}
+
+  human-in-the-loop-1795952342087__fanout_2 (human-in-the-loop)
+    Executions:     1
+    Status:         completed
+    Total Duration: 0ms
+    Last End:         2026-11-29T17:43:00.538Z
+    Outputs:
+      decision: {"approved":false}
+
+  human-in-the-loop-1795952342087__fanout_3 (human-in-the-loop)
+    Executions:     1
+    Status:         completed
+    Total Duration: 0ms
+    Last End:         2026-11-29T17:43:00.538Z
+    Outputs:
+      decision: {"approved":false}
+
+  human-in-the-loop-1795952342087__fanout_4 (human-in-the-loop)
+    Executions:     1
+    Status:         completed
+    Total Duration: 0ms
+    Last End:         2026-11-29T17:43:00.538Z
+    Outputs:
+      decision: {"approved":true}
+
+  human-in-the-loop-1795952342087__fanout_5 (human-in-the-loop)
+    Executions:     1
+    Status:         completed
+    Total Duration: 0ms
+    Last End:         2026-11-29T17:43:00.538Z
+    Outputs:
+      decision: {"approved":false}
+
+--------------------------------------------------------------------------------
+EXECUTION TIMELINE
+--------------------------------------------------------------------------------
+[2026-11-29T17:43:00.508Z] START: Run started: run-42-1795974180508
+[2026-11-29T17:43:00.519Z] START: Graph started: current-graph
+[2026-11-29T17:43:00.529Z] [:prompt-engineer-1795952120033] CHECKPOINT: Checkpoint saved: chk-run-1795974180410-3dhxt6-prompt-engineer-1795952120033-1795974180522
+[2026-11-29T17:43:00.529Z] [prompt-engineer:prompt-engineer-1795952120033] NODE_COMPLETED: prompt engineer(user prompt + Q&A)
+[2026-11-29T17:43:00.529Z] [prompt-engineer:prompt-engineer-1795952120033] NODE_COMPLETED: Node completed in 0ms
+    Outputs: {"task":"Clarified task from user prompt","task_success":"Clarified task from user prompt","task_always":"Clarified task from user prompt"}...
+[2026-11-29T17:43:00.531Z] [:planner-1795952122951] CHECKPOINT: Checkpoint saved: chk-run-1795974180410-3dhxt6-planner-1795952122951-1795974180530
+[2026-11-29T17:43:00.531Z] [planner:planner-1795952122951] NODE_COMPLETED: planner produced a plan
+[2026-11-29T17:43:00.531Z] [planner:planner-1795952122951] NODE_COMPLETED: Node completed in 0ms
+    Outputs: {"plan":{"steps":["Step 1","Step 2","Step 3"],"task":"Clarified task from user prompt"},"plan_success":{"steps":["Step 1","Step 2","Step 3"],"task":"Clarified task from user prompt"},"plan_always":{"s...
+[2026-11-29T17:43:00.532Z] [:task-planner-1795952127593] CHECKPOINT: Checkpoint saved: chk-run-1795974180410-3dhxt6-task-planner-1795952127593-1795974180531
+[2026-11-29T17:43:00.532Z] [task-planner:task-planner-1795952127593] NODE_COMPLETED: task-planner updated todo: create
+[2026-11-29T17:43:00.532Z] [task-planner:task-planner-1795952127593] NODE_COMPLETED: Node completed in 0ms
+    Outputs: {"tasks":[{"id":"t1","title":"Step 1","status":"pending"},{"id":"t2","title":"Step 2","status":"pending"},{"id":"t3","title":"Step 3","status":"pending"},{"id":"t4","title":"Step 4","status":"pending"...
+[2026-11-29T17:43:00.538Z] [:array-fanout-1795952132727] CHECKPOINT: Checkpoint saved: chk-run-1795974180410-3dhxt6-array-fanout-1795952132727::element:0-1795974180536
+[2026-11-29T17:43:00.538Z] [:array-fanout-1795952132727] CHECKPOINT: Checkpoint saved: chk-run-1795974180410-3dhxt6-array-fanout-1795952132727::element:1-1795974180537
+[2026-11-29T17:43:00.538Z] [:array-fanout-1795952132727] CHECKPOINT: Checkpoint saved: chk-run-1795974180410-3dhxt6-array-fanout-1795952132727::element:2-1795974180537
+[2026-11-29T17:43:00.538Z] [:array-fanout-1795952132727] CHECKPOINT: Checkpoint saved: chk-run-1795974180410-3dhxt6-array-fanout-1795952132727::element:3-1795974180537
+[2026-11-29T17:43:00.538Z] [:array-fanout-1795952132727] CHECKPOINT: Checkpoint saved: chk-run-1795974180410-3dhxt6-array-fanout-1795952132727::element:4-1795974180538
+[2026-11-29T17:43:00.538Z] [:array-fanout-1795952132727] CHECKPOINT: Checkpoint saved: chk-run-1795974180410-3dhxt6-array-fanout-1795952132727::element:5-1795974180538
+[2026-11-29T17:43:00.538Z] [:array-fanout-1795952132727] CHECKPOINT: Checkpoint saved: chk-run-1795974180410-3dhxt6-array-fanout-1795952132727-1795974180538
+[2026-11-29T17:43:00.538Z] [array-fanout:array-fanout-1795952132727] NODE_COMPLETED: Array fan-out: 6 element(s), 6 succeeded, 0 failed
+[2026-11-29T17:43:00.538Z] [array-fanout:array-fanout-1795952132727] NODE_COMPLETED: Fan-out element 0: completed
+[2026-11-29T17:43:00.538Z] [array-fanout:array-fanout-1795952132727] NODE_COMPLETED: Fan-out element 1: completed
+[2026-11-29T17:43:00.538Z] [array-fanout:array-fanout-1795952132727] NODE_COMPLETED: Fan-out element 2: completed
+[2026-11-29T17:43:00.538Z] [array-fanout:array-fanout-1795952132727] NODE_COMPLETED: Fan-out element 3: completed
+[2026-11-29T17:43:00.538Z] [array-fanout:array-fanout-1795952132727] NODE_COMPLETED: Fan-out element 4: completed
+[2026-11-29T17:43:00.538Z] [array-fanout:array-fanout-1795952132727] NODE_COMPLETED: Fan-out element 5: completed
+[2026-11-29T17:43:00.538Z] [array-fanout:array-fanout-1795952132727] NODE_COMPLETED: Node completed in 0ms
+    Outputs: {"success":[{"decision":{"approved":false}},{"decision":{"approved":true}},{"decision":{"approved":false}},{"decision":{"approved":false}},{"decision":{"approved":true}},{"decision":{"approved":false}...
+[2026-11-29T17:43:00.538Z] [human-in-the-loop:human-in-the-loop-1795952342087__fanout_0] NODE_COMPLETED: Fan-out element 0: completed
+[2026-11-29T17:43:00.538Z] [human-in-the-loop:human-in-the-loop-1795952342087__fanout_0] NODE_COMPLETED: Node completed in 0ms
+    Outputs: {"decision":{"approved":false}}
+[2026-11-29T17:43:00.538Z] [human-in-the-loop:human-in-the-loop-1795952342087__fanout_1] NODE_COMPLETED: Fan-out element 1: completed
+[2026-11-29T17:43:00.538Z] [human-in-the-loop:human-in-the-loop-1795952342087__fanout_1] NODE_COMPLETED: Node completed in 0ms
+    Outputs: {"decision":{"approved":true}}
+[2026-11-29T17:43:00.538Z] [human-in-the-loop:human-in-the-loop-1795952342087__fanout_2] NODE_COMPLETED: Fan-out element 2: completed
+[2026-11-29T17:43:00.538Z] [human-in-the-loop:human-in-the-loop-1795952342087__fanout_2] NODE_COMPLETED: Node completed in 0ms
+    Outputs: {"decision":{"approved":false}}
+[2026-11-29T17:43:00.538Z] [human-in-the-loop:human-in-the-loop-1795952342087__fanout_3] NODE_COMPLETED: Fan-out element 3: completed
+[2026-11-29T17:43:00.538Z] [human-in-the-loop:human-in-the-loop-1795952342087__fanout_3] NODE_COMPLETED: Node completed in 0ms
+    Outputs: {"decision":{"approved":false}}
+[2026-11-29T17:43:00.538Z] [human-in-the-loop:human-in-the-loop-1795952342087__fanout_4] NODE_COMPLETED: Fan-out element 4: completed
+[2026-11-29T17:43:00.538Z] [human-in-the-loop:human-in-the-loop-1795952342087__fanout_4] NODE_COMPLETED: Node completed in 0ms
+    Outputs: {"decision":{"approved":true}}
+[2026-11-29T17:43:00.538Z] [human-in-the-loop:human-in-the-loop-1795952342087__fanout_5] NODE_COMPLETED: Fan-out element 5: completed
+[2026-11-29T17:43:00.538Z] [human-in-the-loop:human-in-the-loop-1795952342087__fanout_5] NODE_COMPLETED: Node completed in 0ms
+    Outputs: {"decision":{"approved":false}}
+[2026-11-29T17:43:00.539Z] END: Graph completed successfully
+
+--------------------------------------------------------------------------------
+FINAL CONTEXT
+--------------------------------------------------------------------------------
+  task: Clarified task from user prompt
+  task_success: Clarified task from user prompt
+  task_always: Clarified task from user prompt
+  plan: {"steps":["Step 1","Step 2","Step 3"],"task":"Clarified task from user prompt"}
+  plan_success: {"steps":["Step 1","Step 2","Step 3"],"task":"Clarified task from user prompt"}
+  plan_always: {"steps":["Step 1","Step 2","Step 3"],"task":"Clarified task from user prompt"}
+  tasks: [{"id":"t1","title":"Step 1","status":"pending"},{"id":"t2","title":"Step 2","status":"pending"},{"id":"t3","title":"Step 3","status":"pending"},{"id":"t4","title":"Step 4","status":"pending"},{"id":"
+  tasks_success: [{"id":"t1","title":"Step 1","status":"pending"},{"id":"t2","title":"Step 2","status":"pending"},{"id":"t3","title":"Step 3","status":"pending"},{"id":"t4","title":"Step 4","status":"pending"},{"id":"
+  tasks_always: [{"id":"t1","title":"Step 1","status":"pending"},{"id":"t2","title":"Step 2","status":"pending"},{"id":"t3","title":"Step 3","status":"pending"},{"id":"t4","title":"Step 4","status":"pending"},{"id":"
+  success: [{"decision":{"approved":false}},{"decision":{"approved":true}},{"decision":{"approved":false}},{"decision":{"approved":false}},{"decision":{"approved":true}},{"decision":{"approved":false}}]
+  failure: []
+  always: {"results":[{"decision":{"approved":false}},{"decision":{"approved":true}},{"decision":{"approved":false}},{"decision":{"approved":false}},{"decision":{"approved":true}},{"decision":{"approved":false}
+  groupResult: {"elements":[{"index":0,"status":"completed","result":{"decision":{"approved":false}},"terminals":["human-in-the-loop-1795952342087"]},{"index":1,"status":"completed","result":{"decision":{"approved":
+
+================================================================================
+END OF REPORT - 2026-11-29T17:43:00.540Z
+================================================================================

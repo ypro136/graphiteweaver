@@ -1,0 +1,118 @@
+================================================================================
+HARNESS EXECUTION REPORT
+================================================================================
+
+Run ID:       run-42-1795973226316
+Graph ID:     current-graph
+Graph Name:   test
+Status:       COMPLETED
+Started:      2026-11-29T17:27:06.316Z
+Ended:        2026-11-29T17:27:06.340Z
+Duration:     24ms
+
+--------------------------------------------------------------------------------
+EXECUTION SUMMARY
+--------------------------------------------------------------------------------
+Total Nodes:        14
+Completed Nodes:    4
+Failed Nodes:       0
+Total Edges:        20
+Loop Traversals:    0
+Fan-out Expansions: 0
+Total Duration:     24ms
+Total Log Entries:  21
+
+--------------------------------------------------------------------------------
+NODE EXECUTION SUMMARY
+--------------------------------------------------------------------------------
+
+  prompt-engineer-1795952120033 (prompt-engineer)
+    Executions:     1
+    Status:         completed
+    Total Duration: 0ms
+    Last End:         2026-11-29T17:27:06.333Z
+    Outputs:
+      task: Clarified task from user prompt
+      task_success: Clarified task from user prompt
+      task_always: Clarified task from user prompt
+
+  planner-1795952122951 (planner)
+    Executions:     1
+    Status:         completed
+    Total Duration: 0ms
+    Last End:         2026-11-29T17:27:06.334Z
+    Outputs:
+      plan: {"steps":["Step 1","Step 2","Step 3"],"task":"Clarified task from user prompt"}
+      plan_success: {"steps":["Step 1","Step 2","Step 3"],"task":"Clarified task from user prompt"}
+      plan_always: {"steps":["Step 1","Step 2","Step 3"],"task":"Clarified task from user prompt"}
+
+  task-planner-1795952127593 (task-planner)
+    Executions:     1
+    Status:         completed
+    Total Duration: 0ms
+    Last End:         2026-11-29T17:27:06.335Z
+    Outputs:
+      tasks: [{"id":"t1","title":"Step 1","status":"pending"},{"id":"t2","title":"Step 2","status":"pending"},{"i...
+      tasks_success: [{"id":"t1","title":"Step 1","status":"pending"},{"id":"t2","title":"Step 2","status":"pending"},{"i...
+      tasks_always: [{"id":"t1","title":"Step 1","status":"pending"},{"id":"t2","title":"Step 2","status":"pending"},{"i...
+
+  array-fanout-1795952132727 (array-fanout)
+    Executions:     1
+    Status:         completed
+    Total Duration: 0ms
+    Last End:         2026-11-29T17:27:06.340Z
+    Outputs:
+      success: [{"decision":{"approved":false}},{"decision":{"approved":false}},{"decision":{"approved":false}}]
+      failure: []
+      always: {"results":[{"decision":{"approved":false}},{"decision":{"approved":false}},{"decision":{"approved":...
+      groupResult: {"elements":[{"index":0,"status":"completed","result":{"decision":{"approved":false}},"terminals":["...
+
+--------------------------------------------------------------------------------
+EXECUTION TIMELINE
+--------------------------------------------------------------------------------
+[2026-11-29T17:27:06.316Z] START: Run started: run-42-1795973226316
+[2026-11-29T17:27:06.324Z] START: Graph started: current-graph
+[2026-11-29T17:27:06.333Z] [:prompt-engineer-1795952120033] CHECKPOINT: Checkpoint saved: chk-run-1795973226266-ggmowo-prompt-engineer-1795952120033-1795973226326
+[2026-11-29T17:27:06.333Z] [prompt-engineer:prompt-engineer-1795952120033] NODE_COMPLETED: prompt engineer(user prompt + Q&A)
+[2026-11-29T17:27:06.333Z] [prompt-engineer:prompt-engineer-1795952120033] NODE_COMPLETED: Node completed in 0ms
+    Outputs: {"task":"Clarified task from user prompt","task_success":"Clarified task from user prompt","task_always":"Clarified task from user prompt"}...
+[2026-11-29T17:27:06.334Z] [:planner-1795952122951] CHECKPOINT: Checkpoint saved: chk-run-1795973226266-ggmowo-planner-1795952122951-1795973226334
+[2026-11-29T17:27:06.334Z] [planner:planner-1795952122951] NODE_COMPLETED: planner produced a plan
+[2026-11-29T17:27:06.334Z] [planner:planner-1795952122951] NODE_COMPLETED: Node completed in 0ms
+    Outputs: {"plan":{"steps":["Step 1","Step 2","Step 3"],"task":"Clarified task from user prompt"},"plan_success":{"steps":["Step 1","Step 2","Step 3"],"task":"Clarified task from user prompt"},"plan_always":{"s...
+[2026-11-29T17:27:06.335Z] [:task-planner-1795952127593] CHECKPOINT: Checkpoint saved: chk-run-1795973226266-ggmowo-task-planner-1795952127593-1795973226335
+[2026-11-29T17:27:06.335Z] [task-planner:task-planner-1795952127593] NODE_COMPLETED: task-planner updated todo: create
+[2026-11-29T17:27:06.335Z] [task-planner:task-planner-1795952127593] NODE_COMPLETED: Node completed in 0ms
+    Outputs: {"tasks":[{"id":"t1","title":"Step 1","status":"pending"},{"id":"t2","title":"Step 2","status":"pending"},{"id":"t3","title":"Step 3","status":"pending"}],"tasks_success":[{"id":"t1","title":"Step 1",...
+[2026-11-29T17:27:06.340Z] [:array-fanout-1795952132727] CHECKPOINT: Checkpoint saved: chk-run-1795973226266-ggmowo-array-fanout-1795952132727::element:0-1795973226339
+[2026-11-29T17:27:06.340Z] [:array-fanout-1795952132727] CHECKPOINT: Checkpoint saved: chk-run-1795973226266-ggmowo-array-fanout-1795952132727::element:1-1795973226339
+[2026-11-29T17:27:06.340Z] [:array-fanout-1795952132727] CHECKPOINT: Checkpoint saved: chk-run-1795973226266-ggmowo-array-fanout-1795952132727::element:2-1795973226339
+[2026-11-29T17:27:06.340Z] [:array-fanout-1795952132727] CHECKPOINT: Checkpoint saved: chk-run-1795973226266-ggmowo-array-fanout-1795952132727-1795973226340
+[2026-11-29T17:27:06.340Z] [array-fanout:array-fanout-1795952132727] NODE_COMPLETED: Array fan-out: 3 element(s), 3 succeeded, 0 failed
+[2026-11-29T17:27:06.340Z] [array-fanout:array-fanout-1795952132727] NODE_COMPLETED: Fan-out element 0: completed
+[2026-11-29T17:27:06.340Z] [array-fanout:array-fanout-1795952132727] NODE_COMPLETED: Fan-out element 1: completed
+[2026-11-29T17:27:06.340Z] [array-fanout:array-fanout-1795952132727] NODE_COMPLETED: Fan-out element 2: completed
+[2026-11-29T17:27:06.340Z] [array-fanout:array-fanout-1795952132727] NODE_COMPLETED: Node completed in 0ms
+    Outputs: {"success":[{"decision":{"approved":false}},{"decision":{"approved":false}},{"decision":{"approved":false}}],"failure":[],"always":{"results":[{"decision":{"approved":false}},{"decision":{"approved":f...
+[2026-11-29T17:27:06.340Z] END: Graph completed successfully
+
+--------------------------------------------------------------------------------
+FINAL CONTEXT
+--------------------------------------------------------------------------------
+  task: Clarified task from user prompt
+  task_success: Clarified task from user prompt
+  task_always: Clarified task from user prompt
+  plan: {"steps":["Step 1","Step 2","Step 3"],"task":"Clarified task from user prompt"}
+  plan_success: {"steps":["Step 1","Step 2","Step 3"],"task":"Clarified task from user prompt"}
+  plan_always: {"steps":["Step 1","Step 2","Step 3"],"task":"Clarified task from user prompt"}
+  tasks: [{"id":"t1","title":"Step 1","status":"pending"},{"id":"t2","title":"Step 2","status":"pending"},{"id":"t3","title":"Step 3","status":"pending"}]
+  tasks_success: [{"id":"t1","title":"Step 1","status":"pending"},{"id":"t2","title":"Step 2","status":"pending"},{"id":"t3","title":"Step 3","status":"pending"}]
+  tasks_always: [{"id":"t1","title":"Step 1","status":"pending"},{"id":"t2","title":"Step 2","status":"pending"},{"id":"t3","title":"Step 3","status":"pending"}]
+  success: [{"decision":{"approved":false}},{"decision":{"approved":false}},{"decision":{"approved":false}}]
+  failure: []
+  always: {"results":[{"decision":{"approved":false}},{"decision":{"approved":false}},{"decision":{"approved":false}}],"errors":[],"succeeded":3,"failed":0,"total":3}
+  groupResult: {"elements":[{"index":0,"status":"completed","result":{"decision":{"approved":false}},"terminals":["human-in-the-loop-1795952342087"]},{"index":1,"status":"completed","result":{"decision":{"approved":
+
+================================================================================
+END OF REPORT - 2026-11-29T17:27:06.341Z
+================================================================================

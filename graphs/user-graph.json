@@ -1,0 +1,820 @@
+{
+  "id": "current-graph",
+  "name": "test",
+  "description": "",
+  "version": 1,
+  "nodes": [
+    {
+      "id": "prompt-engineer-1795952120033",
+      "type": "prompt-engineer",
+      "position": {
+        "x": 411.0,
+        "y": 388.0
+      },
+      "config": {
+        "description": "Clarifies user intent through Q&A",
+        "temperature": 0.3,
+        "maxTokens": 2048,
+        "requireClarification": true
+      },
+      "inputValues": null,
+      "outputValues": null,
+      "status": "idle",
+      "error": null,
+      "startedAt": null,
+      "completedAt": null,
+      "subgraphId": null,
+      "dependsOn": [],
+      "label": "Prompt Engineer",
+      "disabled": false,
+      "fanoutGroup": null,
+      "dynamicPorts": null
+    },
+    {
+      "id": "planner-1795952122951",
+      "type": "planner",
+      "position": {
+        "x": 877.9364352302321,
+        "y": 392.0266058198922
+      },
+      "config": {
+        "description": "Creates execution plan from clarified task",
+        "temperature": 0.2,
+        "maxTokens": 4096,
+        "planningDepth": 3,
+        "includeConstraints": true
+      },
+      "inputValues": null,
+      "outputValues": null,
+      "status": "idle",
+      "error": null,
+      "startedAt": null,
+      "completedAt": null,
+      "subgraphId": null,
+      "dependsOn": [],
+      "label": "Planner",
+      "disabled": false,
+      "fanoutGroup": null,
+      "dynamicPorts": null
+    },
+    {
+      "id": "task-planner-1795952127593",
+      "type": "task-planner",
+      "position": {
+        "x": 1367.4914621192245,
+        "y": 362.0396169933585
+      },
+      "config": {
+        "description": "Manages todo list with status tracking",
+        "operation": "create",
+        "autoSync": true,
+        "tasks": [
+          {
+            "id": "t1",
+            "title": "Step 1",
+            "status": "pending"
+          },
+          {
+            "id": "t2",
+            "title": "Step 2",
+            "status": "pending"
+          },
+          {
+            "id": "t3",
+            "title": "Step 3",
+            "status": "pending"
+          },
+          {
+            "id": "t4",
+            "title": "Step 4",
+            "status": "pending"
+          },
+          {
+            "id": "t5",
+            "title": "Step 5",
+            "status": "pending"
+          },
+          {
+            "id": "t6",
+            "title": "Step 6",
+            "status": "pending"
+          }
+        ]
+      },
+      "inputValues": null,
+      "outputValues": null,
+      "status": "idle",
+      "error": null,
+      "startedAt": null,
+      "completedAt": null,
+      "subgraphId": null,
+      "dependsOn": [],
+      "label": "Task Planner",
+      "disabled": false,
+      "fanoutGroup": null,
+      "dynamicPorts": null
+    },
+    {
+      "id": "array-fanout-1795952132727",
+      "type": "array-fanout",
+      "position": {
+        "x": 1953.283801986395,
+        "y": 402.48718331752025
+      },
+      "config": {
+        "description": "Runs a tagged subgraph once per array element",
+        "itemType": "any",
+        "maxConcurrency": 4,
+        "stopOnFirstError": false,
+        "groupName": "1",
+        "baseSeed": 42
+      },
+      "inputValues": null,
+      "outputValues": null,
+      "status": "idle",
+      "error": null,
+      "startedAt": null,
+      "completedAt": null,
+      "subgraphId": null,
+      "dependsOn": [],
+      "label": "Array Fan-out",
+      "disabled": false,
+      "fanoutGroup": null,
+      "dynamicPorts": null
+    },
+    {
+      "id": "reasoner-1795952144541",
+      "type": "reasoner",
+      "position": {
+        "x": 2565.5762715142228,
+        "y": 433.1715439772292
+      },
+      "config": {
+        "description": "Analyzes context, produces reasoning for implementation",
+        "temperature": 0.1,
+        "maxTokens": 8192,
+        "reasoningMode": "analytical"
+      },
+      "inputValues": null,
+      "outputValues": null,
+      "status": "idle",
+      "error": null,
+      "startedAt": null,
+      "completedAt": null,
+      "subgraphId": null,
+      "dependsOn": [],
+      "label": "Reasoner",
+      "disabled": false,
+      "fanoutGroup": "1",
+      "dynamicPorts": null
+    },
+    {
+      "id": "semif-1795952156963",
+      "type": "semif",
+      "position": {
+        "x": 3208.6613329240745,
+        "y": 976.8854361789159
+      },
+      "config": {
+        "description": "Routes the flow to one of several options (Phase 1 deterministic)",
+        "question": {
+          "id": "question-mx1riq3x",
+          "prompt": "is the resoning model stating that its done with its task",
+          "options": [
+            {
+              "id": "option-mx1riq3x-tvs3ea",
+              "label": "no"
+            },
+            {
+              "id": "option-mx1riq3x-5c99p7",
+              "label": "yes"
+            }
+          ]
+        },
+        "minConfidence": 95
+      },
+      "inputValues": null,
+      "outputValues": null,
+      "status": "idle",
+      "error": null,
+      "startedAt": null,
+      "completedAt": null,
+      "subgraphId": null,
+      "dependsOn": [],
+      "label": "SemIf Decision",
+      "disabled": false,
+      "fanoutGroup": "1",
+      "dynamicPorts": {
+        "outputs": [
+          {
+            "id": "option-mx1riq3x-tvs3ea",
+            "name": "no",
+            "type": "any",
+            "description": "Answer option \"no\" \u2014 emits the incoming payload when selected"
+          },
+          {
+            "id": "option-mx1riq3x-5c99p7",
+            "name": "yes",
+            "type": "any",
+            "description": "Answer option \"yes\" \u2014 emits the incoming payload when selected"
+          }
+        ]
+      }
+    },
+    {
+      "id": "semif-1795952245885",
+      "type": "semif",
+      "position": {
+        "x": 3824.2623509980745,
+        "y": 1540.5323443281056
+      },
+      "config": {
+        "description": "Routes the flow to one of several options (Phase 1 deterministic)",
+        "question": {
+          "id": "question-mx1riq3x",
+          "prompt": "is the resoning model giving the coder a task to do",
+          "options": [
+            {
+              "id": "option-mx1riq3x-tvs3ea",
+              "label": "yes"
+            },
+            {
+              "id": "option-mx1riq3x-5c99p7",
+              "label": "no"
+            }
+          ]
+        },
+        "minConfidence": 95
+      },
+      "inputValues": null,
+      "outputValues": null,
+      "status": "idle",
+      "error": null,
+      "startedAt": null,
+      "completedAt": null,
+      "subgraphId": null,
+      "dependsOn": [],
+      "label": "SemIf Decision",
+      "disabled": false,
+      "fanoutGroup": "1",
+      "dynamicPorts": {
+        "outputs": [
+          {
+            "id": "option-mx1riq3x-tvs3ea",
+            "name": "yes",
+            "type": "any",
+            "description": "Answer option \"yes\" \u2014 emits the incoming payload when selected"
+          },
+          {
+            "id": "option-mx1riq3x-5c99p7",
+            "name": "no",
+            "type": "any",
+            "description": "Answer option \"no\" \u2014 emits the incoming payload when selected"
+          }
+        ]
+      }
+    },
+    {
+      "id": "human-in-the-loop-1795952342087",
+      "type": "human-in-the-loop",
+      "position": {
+        "x": 3727.9607707115315,
+        "y": -152.05891950486762
+      },
+      "config": {
+        "description": "Requires human approval for sensitive operations",
+        "requireApprovalFor": [
+          "write",
+          "execute",
+          "delete"
+        ],
+        "timeoutMs": 300000,
+        "timeoutAction": "deny",
+        "allowModify": true
+      },
+      "inputValues": null,
+      "outputValues": null,
+      "status": "idle",
+      "error": null,
+      "startedAt": null,
+      "completedAt": null,
+      "subgraphId": null,
+      "dependsOn": [],
+      "label": "Human in the Loop",
+      "disabled": false,
+      "fanoutGroup": "1",
+      "dynamicPorts": null
+    },
+    {
+      "id": "coder-1795952369231",
+      "type": "coder",
+      "position": {
+        "x": 4534.979944611718,
+        "y": 1374.78019749968
+      },
+      "config": {
+        "description": "Implements code changes based on plan and reasoning",
+        "temperature": 0.1,
+        "maxTokens": 8192,
+        "enforceSingleUnit": true
+      },
+      "inputValues": null,
+      "outputValues": null,
+      "status": "idle",
+      "error": null,
+      "startedAt": null,
+      "completedAt": null,
+      "subgraphId": null,
+      "dependsOn": [],
+      "label": "Coder",
+      "disabled": false,
+      "fanoutGroup": "1",
+      "dynamicPorts": null
+    },
+    {
+      "id": "semif-1795952435180",
+      "type": "semif",
+      "position": {
+        "x": 4526.954417625053,
+        "y": 1959.1722665966006
+      },
+      "config": {
+        "description": "Routes the flow to one of several options (Phase 1 deterministic)",
+        "question": {
+          "id": "question-mx1riq3x",
+          "prompt": "is the resoning model trying to read a file ",
+          "options": [
+            {
+              "id": "option-mx1riq3x-tvs3ea",
+              "label": "yes"
+            },
+            {
+              "id": "option-mx1riq3x-5c99p7",
+              "label": "no"
+            }
+          ]
+        },
+        "minConfidence": 95
+      },
+      "inputValues": null,
+      "outputValues": null,
+      "status": "idle",
+      "error": null,
+      "startedAt": null,
+      "completedAt": null,
+      "subgraphId": null,
+      "dependsOn": [],
+      "label": "SemIf Decision",
+      "disabled": false,
+      "fanoutGroup": "1",
+      "dynamicPorts": {
+        "outputs": [
+          {
+            "id": "option-mx1riq3x-tvs3ea",
+            "name": "yes",
+            "type": "any",
+            "description": "Answer option \"yes\" \u2014 emits the incoming payload when selected"
+          },
+          {
+            "id": "option-mx1riq3x-5c99p7",
+            "name": "no",
+            "type": "any",
+            "description": "Answer option \"no\" \u2014 emits the incoming payload when selected"
+          }
+        ]
+      }
+    },
+    {
+      "id": "file-getter-1795952524867",
+      "type": "file-getter",
+      "position": {
+        "x": 5866.194577862751,
+        "y": 2015.2370116444158
+      },
+      "config": {
+        "description": "Reads files, functions, classes, or searches codebase",
+        "operation": "read_file",
+        "includeTests": false,
+        "maxResults": 50
+      },
+      "inputValues": null,
+      "outputValues": null,
+      "status": "idle",
+      "error": null,
+      "startedAt": null,
+      "completedAt": null,
+      "subgraphId": null,
+      "dependsOn": [],
+      "label": "File Getter",
+      "disabled": false,
+      "fanoutGroup": "1",
+      "dynamicPorts": null
+    },
+    {
+      "id": "reasoner-1795952571601",
+      "type": "reasoner",
+      "position": {
+        "x": 5136.984145077492,
+        "y": 1962.6619513676526
+      },
+      "config": {
+        "description": "Analyzes context, produces reasoning for implementation",
+        "temperature": 0.1,
+        "maxTokens": 8192,
+        "reasoningMode": "analytical"
+      },
+      "inputValues": null,
+      "outputValues": null,
+      "status": "idle",
+      "error": null,
+      "startedAt": null,
+      "completedAt": null,
+      "subgraphId": null,
+      "dependsOn": [],
+      "label": "Reasoner",
+      "disabled": false,
+      "fanoutGroup": "1",
+      "dynamicPorts": null
+    },
+    {
+      "id": "build-run-1795952631574",
+      "type": "build-run",
+      "position": {
+        "x": 5199.345191988446,
+        "y": 1342.928260732372
+      },
+      "config": {
+        "description": "Executes build commands, tests, linting",
+        "command": "make",
+        "captureOutput": true,
+        "requireApproval": false
+      },
+      "inputValues": null,
+      "outputValues": null,
+      "status": "idle",
+      "error": null,
+      "startedAt": null,
+      "completedAt": null,
+      "subgraphId": null,
+      "dependsOn": [],
+      "label": "Build & Run",
+      "disabled": false,
+      "fanoutGroup": "1",
+      "dynamicPorts": null
+    },
+    {
+      "id": "verification-1795952680745",
+      "type": "verification",
+      "position": {
+        "x": 5880.159617823514,
+        "y": 1343.2731776917742
+      },
+      "config": {
+        "description": "Answers one multiple-choice question (Phase 1 deterministic)",
+        "question": {
+          "id": "question-mx1riq3x",
+          "prompt": "Does the input satisfy the acceptance criterion?",
+          "options": [
+            {
+              "id": "option-mx1riq3x-0m3vi8",
+              "label": "Yes"
+            },
+            {
+              "id": "option-mx1riq3x-ogsx23",
+              "label": "No"
+            }
+          ]
+        },
+        "correctOptionId": "option-mx1riq3x-0m3vi8",
+        "threshold": 0.5,
+        "minConfidence": 0
+      },
+      "inputValues": null,
+      "outputValues": null,
+      "status": "idle",
+      "error": null,
+      "startedAt": null,
+      "completedAt": null,
+      "subgraphId": null,
+      "dependsOn": [],
+      "label": "Verification",
+      "disabled": false,
+      "fanoutGroup": "1",
+      "dynamicPorts": {
+        "outputs": [
+          {
+            "id": "option-mx1riq3x-0m3vi8",
+            "name": "Yes",
+            "type": "any",
+            "description": "Answer option \"Yes\" \u2014 emits the incoming payload when selected"
+          },
+          {
+            "id": "option-mx1riq3x-ogsx23",
+            "name": "No",
+            "type": "any",
+            "description": "Answer option \"No\" \u2014 emits the incoming payload when selected"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge-1795952124390",
+      "source": "prompt-engineer-1795952120033",
+      "target": "planner-1795952122951",
+      "sourceHandle": "task_success",
+      "targetHandle": "task",
+      "condition": "success",
+      "label": null,
+      "type": "conditional",
+      "animated": false,
+      "hidden": false,
+      "dataType": "string",
+      "loop": false
+    },
+    {
+      "id": "edge-1795952130519",
+      "source": "planner-1795952122951",
+      "target": "task-planner-1795952127593",
+      "sourceHandle": "plan_success",
+      "targetHandle": "tasks",
+      "condition": "success",
+      "label": null,
+      "type": "conditional",
+      "animated": false,
+      "hidden": false,
+      "dataType": "object",
+      "loop": false
+    },
+    {
+      "id": "edge-1795952141248",
+      "source": "task-planner-1795952127593",
+      "target": "array-fanout-1795952132727",
+      "sourceHandle": "tasks_success",
+      "targetHandle": "items",
+      "condition": "success",
+      "label": null,
+      "type": "conditional",
+      "animated": false,
+      "hidden": false,
+      "dataType": "array",
+      "loop": false
+    },
+    {
+      "id": "edge-1795952147340",
+      "source": "array-fanout-1795952132727",
+      "target": "reasoner-1795952144541",
+      "sourceHandle": "item",
+      "targetHandle": "task",
+      "condition": "success",
+      "label": null,
+      "type": "conditional",
+      "animated": false,
+      "hidden": false,
+      "dataType": "any",
+      "loop": false
+    },
+    {
+      "id": "edge-1795952160240",
+      "source": "reasoner-1795952144541",
+      "target": "semif-1795952156963",
+      "sourceHandle": "reasoning",
+      "targetHandle": "context",
+      "condition": "success",
+      "label": null,
+      "type": "conditional",
+      "animated": false,
+      "hidden": false,
+      "dataType": "string",
+      "loop": false
+    },
+    {
+      "id": "edge-1795952307590",
+      "source": "semif-1795952156963",
+      "target": "semif-1795952245885",
+      "sourceHandle": "option-mx1riq3x-tvs3ea",
+      "targetHandle": "context",
+      "condition": "success",
+      "label": null,
+      "type": "conditional",
+      "animated": false,
+      "hidden": false,
+      "dataType": null,
+      "loop": false
+    },
+    {
+      "id": "edge-1795952346637",
+      "source": "semif-1795952156963",
+      "target": "human-in-the-loop-1795952342087",
+      "sourceHandle": "option-mx1riq3x-5c99p7",
+      "targetHandle": "operation",
+      "condition": "success",
+      "label": null,
+      "type": "conditional",
+      "animated": false,
+      "hidden": false,
+      "dataType": null,
+      "loop": false
+    },
+    {
+      "id": "edge-1795952388625",
+      "source": "semif-1795952245885",
+      "target": "coder-1795952369231",
+      "sourceHandle": "option-mx1riq3x-tvs3ea",
+      "targetHandle": "context",
+      "condition": "success",
+      "label": null,
+      "type": "conditional",
+      "animated": false,
+      "hidden": false,
+      "dataType": null,
+      "loop": false
+    },
+    {
+      "id": "edge-1795952439274",
+      "source": "semif-1795952245885",
+      "target": "semif-1795952435180",
+      "sourceHandle": "option-mx1riq3x-5c99p7",
+      "targetHandle": "context",
+      "condition": "success",
+      "label": null,
+      "type": "conditional",
+      "animated": false,
+      "hidden": false,
+      "dataType": null,
+      "loop": false
+    },
+    {
+      "id": "edge-1795952512407",
+      "source": "semif-1795952435180",
+      "target": "reasoner-1795952144541",
+      "sourceHandle": "option-mx1riq3x-5c99p7",
+      "targetHandle": "context",
+      "condition": "success",
+      "label": null,
+      "type": "conditional",
+      "animated": false,
+      "hidden": false,
+      "dataType": null,
+      "loop": true
+    },
+    {
+      "id": "edge-1795952576742",
+      "source": "semif-1795952435180",
+      "target": "reasoner-1795952571601",
+      "sourceHandle": "option-mx1riq3x-tvs3ea",
+      "targetHandle": "task",
+      "condition": "success",
+      "label": null,
+      "type": "conditional",
+      "animated": false,
+      "hidden": false,
+      "dataType": null,
+      "loop": false
+    },
+    {
+      "id": "edge-1795952598098",
+      "source": "reasoner-1795952571601",
+      "target": "file-getter-1795952524867",
+      "sourceHandle": "reasoning",
+      "targetHandle": "path",
+      "condition": "success",
+      "label": null,
+      "type": "conditional",
+      "animated": false,
+      "hidden": false,
+      "dataType": "string",
+      "loop": false
+    },
+    {
+      "id": "edge-1795952656713",
+      "source": "coder-1795952369231",
+      "target": "build-run-1795952631574",
+      "sourceHandle": "files_success",
+      "targetHandle": "args",
+      "condition": "success",
+      "label": null,
+      "type": "conditional",
+      "animated": false,
+      "hidden": false,
+      "dataType": "array",
+      "loop": false
+    },
+    {
+      "id": "edge-1795952688735",
+      "source": "build-run-1795952631574",
+      "target": "verification-1795952680745",
+      "sourceHandle": "stdout_success",
+      "targetHandle": "context",
+      "condition": "success",
+      "label": null,
+      "type": "conditional",
+      "animated": false,
+      "hidden": false,
+      "dataType": "string",
+      "loop": false
+    },
+    {
+      "id": "edge-1795952723817",
+      "source": "build-run-1795952631574",
+      "target": "verification-1795952680745",
+      "sourceHandle": "stderr_success",
+      "targetHandle": "errors",
+      "condition": "success",
+      "label": null,
+      "type": "conditional",
+      "animated": false,
+      "hidden": false,
+      "dataType": "string",
+      "loop": false
+    },
+    {
+      "id": "edge-1795952755644",
+      "source": "verification-1795952680745",
+      "target": "reasoner-1795952144541",
+      "sourceHandle": "failure",
+      "targetHandle": "context",
+      "condition": "failure",
+      "label": null,
+      "type": "conditional",
+      "animated": false,
+      "hidden": false,
+      "dataType": "error",
+      "loop": true
+    },
+    {
+      "id": "edge-1795952771632",
+      "source": "verification-1795952680745",
+      "target": "human-in-the-loop-1795952342087",
+      "sourceHandle": "success",
+      "targetHandle": "operation",
+      "condition": "success",
+      "label": null,
+      "type": "conditional",
+      "animated": false,
+      "hidden": false,
+      "dataType": "any",
+      "loop": false
+    },
+    {
+      "id": "edge-1795952792050",
+      "source": "coder-1795952369231",
+      "target": "reasoner-1795952144541",
+      "sourceHandle": "files_failure",
+      "targetHandle": "context",
+      "condition": "failure",
+      "label": null,
+      "type": "conditional",
+      "animated": false,
+      "hidden": false,
+      "dataType": "error",
+      "loop": true
+    },
+    {
+      "id": "edge-1795952817096",
+      "source": "file-getter-1795952524867",
+      "target": "reasoner-1795952144541",
+      "sourceHandle": "content_failure",
+      "targetHandle": "context",
+      "condition": "failure",
+      "label": null,
+      "type": "conditional",
+      "animated": false,
+      "hidden": false,
+      "dataType": "error",
+      "loop": true
+    },
+    {
+      "id": "edge-1795952846349",
+      "source": "file-getter-1795952524867",
+      "target": "reasoner-1795952144541",
+      "sourceHandle": "content_success",
+      "targetHandle": "context",
+      "condition": "success",
+      "label": null,
+      "type": "conditional",
+      "animated": false,
+      "hidden": false,
+      "dataType": "string",
+      "loop": true
+    }
+  ],
+  "viewport": {
+    "x": -454.51212506683396,
+    "y": 22.160129914884124,
+    "zoom": 0.3789291416275997
+  },
+  "metadata": {
+    "author": null,
+    "tags": [],
+    "entryPoints": [
+      "prompt-engineer-1795952120033"
+    ],
+    "globalConfig": {},
+    "versionHistory": []
+  },
+  "createdAt": 1795952116655,
+  "updatedAt": 1795952865823,
+  "versionHistory": []
+}

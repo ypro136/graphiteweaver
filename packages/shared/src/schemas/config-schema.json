@@ -1,0 +1,691 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Harness Configuration",
+  "type": "object",
+  "required": [
+    "version",
+    "providers",
+    "roles",
+    "budgets",
+    "projects",
+    "agents",
+    "skills",
+    "mcp",
+    "plugins",
+    "sandbox",
+    "cli"
+  ],
+  "properties": {
+    "version": {
+      "type": "integer",
+      "const": 1
+    },
+    "providers": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/definitions/provider"
+      }
+    },
+    "roles": {
+      "$ref": "#/definitions/roles"
+    },
+    "budgets": {
+      "$ref": "#/definitions/budgets"
+    },
+    "projects": {
+      "$ref": "#/definitions/projects"
+    },
+    "agents": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/definitions/agent"
+      }
+    },
+    "skills": {
+      "$ref": "#/definitions/skills"
+    },
+    "mcp": {
+      "$ref": "#/definitions/mcp"
+    },
+    "plugins": {
+      "$ref": "#/definitions/plugins"
+    },
+    "sandbox": {
+      "$ref": "#/definitions/sandbox"
+    },
+    "permissions": {
+      "$ref": "#/definitions/permissions"
+    },
+    "execution": {
+      "$ref": "#/definitions/execution"
+    },
+    "loopBreakers": {
+      "$ref": "#/definitions/loop_breakers"
+    },
+    "history": {
+      "$ref": "#/definitions/history"
+    },
+    "hitl": {
+      "$ref": "#/definitions/hitl"
+    },
+    "cli": {
+      "$ref": "#/definitions/cli"
+    }
+  },
+  "definitions": {
+    "provider": {
+      "type": "object",
+      "required": ["id", "name", "type", "models"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "openai",
+            "anthropic",
+            "openrouter",
+            "gemini",
+            "groq",
+            "cerebras",
+            "github",
+            "mistral",
+            "custom"
+          ]
+        },
+        "api_key_env": {
+          "type": "string"
+        },
+        "base_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "default_headers": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "models": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/model"
+          }
+        }
+      }
+    },
+    "model": {
+      "type": "object",
+      "required": ["id", "name", "context_window", "max_output_tokens"],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "context_window": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_output_tokens": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "supports_reasoning": {
+          "type": "boolean"
+        },
+        "supports_tools": {
+          "type": "boolean"
+        },
+        "supports_vision": {
+          "type": "boolean"
+        },
+        "cost_per_1k_input": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cost_per_1k_output": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "roles": {
+      "type": "object",
+      "required": ["reasoning", "coder", "condense"],
+      "properties": {
+        "reasoning": {
+          "type": "string"
+        },
+        "reasoning_fallback": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "coder": {
+          "type": "string"
+        },
+        "coder_fallback": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "condense": {
+          "type": "string"
+        },
+        "condense_fallback": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "planner": {
+          "type": "string"
+        },
+        "planner_fallback": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "verification": {
+          "type": "string"
+        },
+        "verification_fallback": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "budgets": {
+      "type": "object",
+      "properties": {
+        "max_steps_per_task": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 60
+        },
+        "max_tokens_per_task": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 300000
+        },
+        "max_usd_per_task": {
+          "type": "number",
+          "minimum": 0,
+          "default": 1.0
+        },
+        "max_wallclock_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 3600
+        },
+        "reasoner_max_tokens": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 32000
+        },
+        "coder_max_tokens": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 8192
+        },
+        "max_bump_tokens": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 4000
+        },
+        "keep_recent": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 24
+        },
+        "condense_every": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 16
+        },
+        "max_tokens_per_prompt": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 32768
+        }
+      }
+    },
+    "projects": {
+      "type": "object",
+      "properties": {
+        "default_project_root": {
+          "type": "string",
+          "default": "~/projects"
+        },
+        "projects_dir": {
+          "type": "string",
+          "default": "~/.local/share/graphiteweaver/projects"
+        },
+        "auto_create_projects": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "agent": {
+      "type": "object",
+      "required": ["id", "name", "model"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "system_prompt": {
+          "type": "string"
+        },
+        "temperature": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2,
+          "default": 0.1
+        },
+        "max_tokens": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 8192
+        },
+        "tool_allowlist": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tool_blocklist": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "permission_rules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/permission_rule"
+          }
+        },
+        "sandbox_config": {
+          "$ref": "#/definitions/sandbox"
+        }
+      }
+    },
+    "permission_rule": {
+      "type": "object",
+      "required": ["action", "path"],
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": ["read", "write", "execute", "delete", "network"]
+        },
+        "path": {
+          "type": "string"
+        },
+        "effect": {
+          "type": "string",
+          "enum": ["allow", "deny"]
+        },
+        "priority": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "subagentAllowed": {
+          "type": "boolean"
+        },
+        "allow": {
+          "type": "boolean"
+        }
+      },
+      "description": "First-match-wins in declaration order; use allow (preferred) or effect."
+    },
+    "execution": {
+      "type": "object",
+      "properties": {
+        "max_parallel_nodes": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 4
+        },
+        "synchronization_barrier": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "loop_breakers": {
+      "type": "object",
+      "properties": {
+        "max_retries": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 3
+        },
+        "max_same_tool_without_verify": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 3
+        },
+        "max_success_without_verify": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 5
+        },
+        "require_read_before_edit": {
+          "type": "boolean",
+          "default": true
+        },
+        "anti_read_enabled": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "history": {
+      "type": "object",
+      "properties": {
+        "keep_recent": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 24
+        },
+        "condense_every": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 16
+        }
+      }
+    },
+    "hitl": {
+      "type": "object",
+      "properties": {
+        "timeout_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 300
+        },
+        "timeout_action": {
+          "type": "string",
+          "enum": ["approve", "deny", "escalate"],
+          "default": "deny"
+        },
+        "allow_modify": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "permissions": {
+      "type": "object",
+      "properties": {
+        "rules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/permission_rule"
+          },
+          "default": [
+            {
+              "action": "read",
+              "path": "/etc/**",
+              "allow": false,
+              "priority": 10,
+              "subagentAllowed": false
+            },
+            {
+              "action": "write",
+              "path": "/etc/**",
+              "allow": false,
+              "priority": 10,
+              "subagentAllowed": false
+            },
+            {
+              "action": "read",
+              "path": "/root/**",
+              "allow": false,
+              "priority": 10,
+              "subagentAllowed": false
+            },
+            {
+              "action": "write",
+              "path": "/root/**",
+              "allow": false,
+              "priority": 10,
+              "subagentAllowed": false
+            },
+            {
+              "action": "read",
+              "path": "~/.ssh/**",
+              "allow": false,
+              "priority": 10,
+              "subagentAllowed": false
+            },
+            {
+              "action": "write",
+              "path": "~/.ssh/**",
+              "allow": false,
+              "priority": 10,
+              "subagentAllowed": false
+            },
+            {
+              "action": "read",
+              "path": "~/.aws/**",
+              "allow": false,
+              "priority": 10,
+              "subagentAllowed": false
+            },
+            {
+              "action": "write",
+              "path": "~/.aws/**",
+              "allow": false,
+              "priority": 10,
+              "subagentAllowed": false
+            },
+            {
+              "action": "network",
+              "path": "**",
+              "allow": false,
+              "priority": 50,
+              "subagentAllowed": false
+            },
+            {
+              "action": "read",
+              "path": "**",
+              "allow": true,
+              "priority": 100,
+              "subagentAllowed": true
+            },
+            {
+              "action": "write",
+              "path": "**",
+              "allow": true,
+              "priority": 100,
+              "subagentAllowed": false
+            },
+            {
+              "action": "execute",
+              "path": "**",
+              "allow": true,
+              "priority": 100,
+              "subagentAllowed": false
+            }
+          ]
+        },
+        "subagent_restriction": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "skills": {
+      "type": "object",
+      "properties": {
+        "discovery_paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "cache_ttl": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 3600
+        },
+        "progressive_disclosure": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "mcp": {
+      "type": "object",
+      "properties": {
+        "servers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/mcp_server"
+          }
+        },
+        "auto_discover": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "mcp_server": {
+      "type": "object",
+      "required": ["name", "command", "transport", "enabled"],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "env": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "transport": {
+          "type": "string",
+          "enum": ["stdio", "sse"]
+        },
+        "enabled": {
+          "type": "boolean"
+        }
+      }
+    },
+    "plugins": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "auto_load": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "sandbox": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "type": {
+          "type": "string",
+          "enum": ["none", "docker", "firejail", "bubblewrap"],
+          "default": "none"
+        },
+        "image": {
+          "type": "string"
+        },
+        "cpu_limit": {
+          "type": "number",
+          "minimum": 0.1
+        },
+        "memory_limit": {
+          "type": "string"
+        },
+        "network_enabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "allowed_paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "cli": {
+      "type": "object",
+      "properties": {
+        "theme": {
+          "type": "string",
+          "enum": ["dark", "light", "auto"],
+          "default": "dark"
+        },
+        "verbose": {
+          "type": "boolean",
+          "default": false
+        },
+        "log_level": {
+          "type": "string",
+          "enum": ["debug", "info", "warn", "error"],
+          "default": "info"
+        },
+        "color_output": {
+          "type": "boolean",
+          "default": true
+        },
+        "streaming_enabled": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    }
+  }
+}

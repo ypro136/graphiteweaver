@@ -1,0 +1,151 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: 0 0% 100%;
+  --foreground: 222.2 84% 4.9%;
+  --card: 0 0% 100%;
+  --card-foreground: 222.2 84% 4.9%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 222.2 84% 4.9%;
+  --primary: 221.2 83.2% 53.3%;
+  --primary-foreground: 210 40% 98%;
+  --secondary: 210 40% 96.1%;
+  --secondary-foreground: 222.2 47.4% 11.2%;
+  --muted: 210 40% 96.1%;
+  --muted-foreground: 215.4 16.3% 30%;
+  --accent: 210 40% 96.1%;
+  --accent-foreground: 222.2 47.4% 11.2%;
+  --destructive: 0 84.2% 35%;
+  --destructive-foreground: 210 40% 98%;
+  --border: 214.3 31.8% 50%;
+  --input: 214.3 31.8% 50%;
+  --ring: 221.2 83.2% 53.3%;
+  --radius: 0.5rem;
+
+  /* Connection family tokens — WCAG AA ≥ 3:1 against canvas/card in both themes */
+  --connection-text: 221.2 83.2% 53.3%;
+  --connection-numeric: 142.1 76.2% 36.3%;
+  --connection-structured: 262.1 83.3% 57.8%;
+  --connection-collection: 45.9 93.5% 30%;
+  --connection-unknown: 220 13% 48%;
+
+  /* Condition badge tokens — text ≥ 4.5:1 */
+  --condition-badge-background: 210 40% 96.1%;
+  --condition-badge-foreground: 222.2 47.4% 11.2%;
+
+  /* Status tokens — always paired with an icon or text */
+  --status-idle: 220 13% 48%;
+  --status-queued: 221.2 83.2% 53.3%;
+  --status-running: 221.2 83.2% 53.3%;
+  --status-completed: 142.1 76.2% 36.3%;
+  --status-failed: 0 84.2% 60.2%;
+  --status-waiting: 45.9 93.5% 53.7%;
+  --status-retrying: 25 94% 57%;
+  --status-skipped: 220 13% 48%;
+
+  /* Canvas tokens */
+  --canvas-grid: 214.3 31.8% 50%;
+  --canvas-selection: 221.2 83.2% 53.3%;
+  --canvas-minimap: 210 40% 96.1%;
+}
+
+.dark {
+  --background: 222.2 84% 4.9%;
+  --foreground: 210 40% 98%;
+  --card: 222.2 84% 4.9%;
+  --card-foreground: 210 40% 98%;
+  --popover: 222.2 84% 4.9%;
+  --popover-foreground: 210 40% 98%;
+  --primary: 217.2 91.2% 59.8%;
+  --primary-foreground: 222.2 47.4% 11.2%;
+  --secondary: 217.2 32.6% 17.5%;
+  --secondary-foreground: 210 40% 98%;
+  --muted: 217.2 32.6% 17.5%;
+  --muted-foreground: 215 20.2% 65.1%;
+  --accent: 217.2 32.6% 17.5%;
+  --accent-foreground: 210 40% 98%;
+  --destructive: 0 62.8% 30.6%;
+  --destructive-foreground: 210 40% 98%;
+  --border: 217.2 32.6% 60%;
+  --input: 217.2 32.6% 60%;
+  --ring: 224.3 76.3% 55%;
+
+  /* Connection family tokens — lightened equivalents for dark theme */
+  --connection-text: 217.2 91.2% 59.8%;
+  --connection-numeric: 142.1 70.6% 48.2%;
+  --connection-structured: 263.1 75.6% 65.9%;
+  --connection-collection: 47.8 92.5% 60.2%;
+  --connection-unknown: 220 13% 60%;
+
+  /* Condition badge tokens — dark neutral surface, light text */
+  --condition-badge-background: 217.2 32.6% 17.5%;
+  --condition-badge-foreground: 210 40% 98%;
+
+  /* Status tokens — lightened semantic colors for dark theme */
+  --status-idle: 220 13% 60%;
+  --status-queued: 217.2 91.2% 59.8%;
+  --status-running: 217.2 91.2% 59.8%;
+  --status-completed: 142.1 70.6% 48.2%;
+  --status-failed: 0 62.8% 50%;
+  --status-waiting: 47.8 92.5% 60.2%;
+  --status-retrying: 25 94% 62%;
+  --status-skipped: 220 13% 60%;
+
+  /* Canvas tokens */
+  --canvas-grid: 217.2 32.6% 60%;
+  --canvas-selection: 217.2 91.2% 59.8%;
+  --canvas-minimap: 217.2 32.6% 17.5%;
+}
+
+* {
+  border-color: hsl(var(--border));
+}
+
+body {
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+}
+
+/* Match the active theme on the document element so native controls and
+   scrollbars follow the chosen color scheme without a second color source. */
+:root {
+  color-scheme: light;
+}
+
+.dark {
+  color-scheme: dark;
+}
+
+/* Forced-colors / high-contrast baseline: honor system colors, keep focus
+   visible, and never introduce a per-item color override. */
+@media (forced-colors: active) {
+  :root,
+  .dark {
+    color-scheme: forced;
+  }
+
+  * {
+    border-color: CanvasText !important;
+    forced-color-adjust: none;
+  }
+
+  body {
+    background-color: Canvas !important;
+    color: CanvasText !important;
+  }
+
+  input,
+  select,
+  textarea,
+  button {
+    forced-color-adjust: auto;
+  }
+
+  /* Focus rings remain visible in forced-colors mode. */
+  :focus-visible {
+    outline: 2px solid CanvasText;
+    outline-offset: 2px;
+  }
+}

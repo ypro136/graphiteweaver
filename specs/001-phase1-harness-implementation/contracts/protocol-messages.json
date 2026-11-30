@@ -1,0 +1,652 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Harness NDJSON Protocol Messages",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": [
+        "graph:execute",
+        "graph:pause",
+        "graph:resume",
+        "graph:stop",
+        "graph:step",
+        "graph:validate",
+        "graph:save",
+        "graph:load",
+        "node:retry",
+        "node:approve",
+        "node:deny",
+        "node:modify",
+        "config:get",
+        "config:set",
+        "config:validate",
+        "config:unset",
+        "project:create",
+        "project:list",
+        "project:open",
+        "project:close",
+        "project:graph",
+        "project:delete",
+        "skill:discover",
+        "skill:load",
+        "checkpoint:list",
+        "checkpoint:show",
+        "checkpoint:restore",
+        "checkpoint:delete",
+        "checkpoint:prune",
+        "log:subscribe",
+        "log:unsubscribe",
+        "health:check",
+        "graph:started",
+        "graph:completed",
+        "graph:failed",
+        "graph:paused",
+        "graph:ack",
+        "graph:saved",
+        "graph:loaded",
+        "node:started",
+        "node:completed",
+        "node:failed",
+        "node:waiting_approval",
+        "node:retrying",
+        "execution:log",
+        "execution:checkpoint",
+        "execution:variables",
+        "config:current",
+        "project:current",
+        "project:list_result",
+        "project:deleted",
+        "skill:discovered",
+        "skill:loaded",
+        "checkpoint:list_result",
+        "checkpoint:show_result",
+        "health:status",
+        "error"
+      ]
+    },
+    "id": {
+      "type": "string"
+    },
+    "timestamp": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "payload": {
+      "type": "object"
+    },
+    "error": {
+      "$ref": "#/definitions/protocolError"
+    },
+    "protocolVersion": {
+      "type": "integer",
+      "const": 1,
+      "default": 1
+    },
+    "version": {
+      "type": "string",
+      "const": "1.0"
+    }
+  },
+  "required": ["type", "id", "timestamp", "payload"],
+  "definitions": {
+    "protocolError": {
+      "type": "object",
+      "required": ["code", "message", "recoverable"],
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "details": {
+          "type": "object"
+        },
+        "recoverable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "graphExecutePayload": {
+      "type": "object",
+      "required": ["graphId", "projectRoot"],
+      "properties": {
+        "graphId": {
+          "type": "string"
+        },
+        "projectRoot": {
+          "type": "string"
+        },
+        "initialVariables": {
+          "type": "object"
+        },
+        "resumeFromCheckpoint": {
+          "type": "string"
+        },
+        "configOverrides": {
+          "type": "object"
+        }
+      }
+    },
+    "graphStartedPayload": {
+      "type": "object",
+      "required": ["runId", "graphId", "entryNodes"],
+      "properties": {
+        "runId": {
+          "type": "string"
+        },
+        "graphId": {
+          "type": "string"
+        },
+        "entryNodes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "estimatedDuration": {
+          "type": "integer"
+        }
+      }
+    },
+    "graphCompletedPayload": {
+      "type": "object",
+      "required": ["runId", "graphId", "finalVariables", "executionLog", "durationMs"],
+      "properties": {
+        "runId": {
+          "type": "string"
+        },
+        "graphId": {
+          "type": "string"
+        },
+        "finalVariables": {
+          "type": "object"
+        },
+        "executionLog": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/executionLogEntry"
+          }
+        },
+        "durationMs": {
+          "type": "integer"
+        },
+        "finalCheckpointId": {
+          "type": "string"
+        }
+      }
+    },
+    "graphFailedPayload": {
+      "type": "object",
+      "required": ["runId", "graphId", "error", "failedNodeId", "executionLog", "durationMs"],
+      "properties": {
+        "runId": {
+          "type": "string"
+        },
+        "graphId": {
+          "type": "string"
+        },
+        "error": {
+          "$ref": "#/definitions/protocolError"
+        },
+        "failedNodeId": {
+          "type": "string"
+        },
+        "executionLog": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/executionLogEntry"
+          }
+        },
+        "durationMs": {
+          "type": "integer"
+        },
+        "lastCheckpointId": {
+          "type": "string"
+        }
+      }
+    },
+    "nodeStartedPayload": {
+      "type": "object",
+      "required": ["runId", "nodeId", "nodeType", "inputValues", "config"],
+      "properties": {
+        "runId": {
+          "type": "string"
+        },
+        "nodeId": {
+          "type": "string"
+        },
+        "nodeType": {
+          "type": "string"
+        },
+        "inputValues": {
+          "type": "object"
+        },
+        "config": {
+          "type": "object"
+        }
+      }
+    },
+    "nodeCompletedPayload": {
+      "type": "object",
+      "required": ["runId", "nodeId", "outputValues", "executionLogEntry", "durationMs"],
+      "properties": {
+        "runId": {
+          "type": "string"
+        },
+        "nodeId": {
+          "type": "string"
+        },
+        "outputValues": {
+          "type": "object"
+        },
+        "executionLogEntry": {
+          "$ref": "#/definitions/executionLogEntry"
+        },
+        "durationMs": {
+          "type": "integer"
+        },
+        "checkpointId": {
+          "type": "string"
+        }
+      }
+    },
+    "nodeFailedPayload": {
+      "type": "object",
+      "required": ["runId", "nodeId", "error", "retryable"],
+      "properties": {
+        "runId": {
+          "type": "string"
+        },
+        "nodeId": {
+          "type": "string"
+        },
+        "error": {
+          "$ref": "#/definitions/protocolError"
+        },
+        "retryable": {
+          "type": "boolean"
+        },
+        "retryAfterMs": {
+          "type": "integer"
+        },
+        "partialOutput": {
+          "type": "object"
+        }
+      }
+    },
+    "nodeWaitingApprovalPayload": {
+      "type": "object",
+      "required": ["runId", "nodeId", "operation", "details"],
+      "properties": {
+        "runId": {
+          "type": "string"
+        },
+        "nodeId": {
+          "type": "string"
+        },
+        "operation": {
+          "type": "string"
+        },
+        "details": {
+          "type": "object",
+          "required": ["type", "description"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["edit_file", "bash", "delete", "expensive_api", "write_file"]
+            },
+            "path": {
+              "type": "string"
+            },
+            "command": {
+              "type": "string"
+            },
+            "estimatedCost": {
+              "type": "number"
+            },
+            "description": {
+              "type": "string"
+            }
+          }
+        },
+        "timeoutMs": {
+          "type": "integer"
+        },
+        "timeoutAction": {
+          "type": "string",
+          "enum": ["approve", "deny", "escalate"]
+        }
+      }
+    },
+    "nodeRetryingPayload": {
+      "type": "object",
+      "required": ["runId", "nodeId", "attempt", "maxAttempts", "previousError"],
+      "properties": {
+        "runId": {
+          "type": "string"
+        },
+        "nodeId": {
+          "type": "string"
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxAttempts": {
+          "type": "integer"
+        },
+        "previousError": {
+          "$ref": "#/definitions/protocolError"
+        }
+      }
+    },
+    "nodeApprovePayload": {
+      "type": "object",
+      "required": ["nodeId", "runId"],
+      "properties": {
+        "nodeId": {
+          "type": "string"
+        },
+        "runId": {
+          "type": "string"
+        },
+        "modifiedConfig": {
+          "type": "object"
+        },
+        "modifiedInputValues": {
+          "type": "object"
+        }
+      }
+    },
+    "nodeDenyPayload": {
+      "type": "object",
+      "required": ["nodeId", "runId", "reason"],
+      "properties": {
+        "nodeId": {
+          "type": "string"
+        },
+        "runId": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
+    "nodeModifyPayload": {
+      "type": "object",
+      "required": ["nodeId", "runId", "modifiedConfig"],
+      "properties": {
+        "nodeId": {
+          "type": "string"
+        },
+        "runId": {
+          "type": "string"
+        },
+        "modifiedConfig": {
+          "type": "object"
+        },
+        "modifiedInputValues": {
+          "type": "object"
+        }
+      }
+    },
+    "executionLogEntry": {
+      "type": "object",
+      "required": ["timestamp", "nodeId", "nodeType", "message", "level"],
+      "properties": {
+        "timestamp": {
+          "type": "integer"
+        },
+        "nodeId": {
+          "type": "string"
+        },
+        "nodeType": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "level": {
+          "type": "string",
+          "enum": ["debug", "info", "warn", "error"]
+        },
+        "metadata": {
+          "type": "object"
+        }
+      }
+    },
+    "configCurrentPayload": {
+      "type": "object",
+      "required": ["config", "sources"],
+      "properties": {
+        "config": {
+          "type": "object"
+        },
+        "sources": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "enum": ["default", "global", "project", "env"]
+          }
+        }
+      }
+    },
+    "projectInfo": {
+      "type": "object",
+      "required": ["name", "path", "lastOpened", "hasGraph", "hasConfig"],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "graphId": {
+          "type": "string"
+        },
+        "lastOpened": {
+          "type": "integer"
+        },
+        "hasGraph": {
+          "type": "boolean"
+        },
+        "hasConfig": {
+          "type": "boolean"
+        }
+      }
+    },
+    "discoveredSkill": {
+      "type": "object",
+      "required": ["name", "path", "source", "frontmatter", "hasContent"],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string",
+          "enum": ["global", "project", "claude", "opencode", "graphiteweaver"]
+        },
+        "frontmatter": {
+          "type": "object"
+        },
+        "hasContent": {
+          "type": "boolean"
+        }
+      }
+    },
+    "checkpointInfo": {
+      "type": "object",
+      "required": ["id", "graphId", "runId", "nodeId", "createdAt", "sizeBytes"],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "graphId": {
+          "type": "string"
+        },
+        "runId": {
+          "type": "string"
+        },
+        "nodeId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "integer"
+        },
+        "metadata": {
+          "type": "object"
+        },
+        "sizeBytes": {
+          "type": "integer"
+        }
+      }
+    },
+    "healthStatusPayload": {
+      "type": "object",
+      "required": [
+        "status",
+        "backendVersion",
+        "langGraphVersion",
+        "pythonVersion",
+        "uptimeSeconds",
+        "activeRuns",
+        "memoryUsageMb",
+        "databaseStatus",
+        "checkpointStore"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["healthy", "degraded", "unhealthy"]
+        },
+        "backendVersion": {
+          "type": "string"
+        },
+        "langGraphVersion": {
+          "type": "string"
+        },
+        "pythonVersion": {
+          "type": "string"
+        },
+        "uptimeSeconds": {
+          "type": "number"
+        },
+        "activeRuns": {
+          "type": "integer"
+        },
+        "memoryUsageMb": {
+          "type": "number"
+        },
+        "databaseStatus": {
+          "type": "string",
+          "enum": ["connected", "disconnected", "error"]
+        },
+        "checkpointStore": {
+          "type": "string",
+          "enum": ["sqlite", "memory", "postgres"]
+        }
+      }
+    },
+    "graphAckPayload": {
+      "type": "object",
+      "required": ["runId", "action"],
+      "properties": {
+        "runId": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string",
+          "enum": ["pause", "resume", "stop", "step", "log:subscribe", "log:unsubscribe"]
+        },
+        "status": {
+          "type": "string"
+        }
+      }
+    },
+    "graphPausedPayload": {
+      "type": "object",
+      "required": ["runId"],
+      "properties": {
+        "runId": {
+          "type": "string"
+        }
+      }
+    },
+    "graphSavedPayload": {
+      "type": "object",
+      "required": ["success", "path", "graphId"],
+      "properties": {
+        "success": {
+          "type": "boolean"
+        },
+        "path": {
+          "type": "string"
+        },
+        "graphId": {
+          "type": "string"
+        }
+      }
+    },
+    "graphLoadedPayload": {
+      "type": "object",
+      "description": "GraphDefinition (see graph-schema.json)"
+    },
+    "graphValidatePayload": {
+      "type": "object",
+      "required": ["valid"],
+      "properties": {
+        "valid": {
+          "type": "boolean"
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["code", "message"],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["code", "message"],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "executionVariablesPayload": {
+      "type": "object",
+      "required": ["runId", "variables"],
+      "properties": {
+        "runId": {
+          "type": "string"
+        },
+        "variables": {
+          "type": "object"
+        }
+      }
+    }
+  }
+}

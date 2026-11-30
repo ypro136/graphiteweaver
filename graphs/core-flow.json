@@ -1,0 +1,150 @@
+{
+  "id": "core-flow",
+  "name": "Core Flow",
+  "description": "Core acceptance test flow: Prompt Engineer \u2192 Planner \u2192 Reasoner \u2192 Coder \u2192 Verification (loop back on fail)",
+  "version": 3,
+  "nodes": [
+    {
+      "id": "prompt-engineer",
+      "type": "prompt-engineer",
+      "position": {
+        "x": 100,
+        "y": 100
+      },
+      "config": {
+        "description": "Clarifies user intent through Q&A",
+        "temperature": 0.3,
+        "maxTokens": 2048,
+        "requireClarification": true
+      }
+    },
+    {
+      "id": "planner",
+      "type": "planner",
+      "position": {
+        "x": 100,
+        "y": 300
+      },
+      "config": {
+        "description": "Creates execution plan from clarified task",
+        "temperature": 0.2,
+        "maxTokens": 4096,
+        "planningDepth": 3,
+        "includeConstraints": true
+      }
+    },
+    {
+      "id": "reasoner",
+      "type": "reasoner",
+      "position": {
+        "x": 100,
+        "y": 500
+      },
+      "config": {
+        "description": "Analyzes context, produces reasoning for implementation",
+        "temperature": 0.1,
+        "maxTokens": 8192,
+        "reasoningMode": "analytical"
+      }
+    },
+    {
+      "id": "coder",
+      "type": "coder",
+      "position": {
+        "x": 100,
+        "y": 700
+      },
+      "config": {
+        "description": "Implements code changes based on plan and reasoning",
+        "temperature": 0.1,
+        "maxTokens": 8192,
+        "enforceSingleUnit": true
+      }
+    },
+    {
+      "id": "verification",
+      "type": "verification",
+      "position": {
+        "x": 100,
+        "y": 900
+      },
+      "config": {
+        "description": "Verifies implementation against plan and requirements",
+        "question": {
+          "id": "q1",
+          "prompt": "Does the implementation satisfy the acceptance criteria?",
+          "options": [
+            { "id": "opt-pass", "label": "Yes" },
+            { "id": "opt-fail", "label": "No" }
+          ]
+        },
+        "correctOptionId": "opt-pass",
+        "threshold": 0.5,
+        "minConfidence": 0
+      },
+      "dynamicPorts": {
+        "outputs": [
+          { "id": "opt-pass", "name": "Pass", "type": "any", "description": "Answer option \"Pass\" — emits the incoming payload when selected" },
+          { "id": "opt-fail", "name": "Fail", "type": "any", "description": "Answer option \"Fail\" — emits the incoming payload when selected" }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "prompt-engineer",
+      "target": "planner",
+      "condition": "success"
+    },
+    {
+      "id": "e2",
+      "source": "planner",
+      "target": "reasoner",
+      "condition": "success"
+    },
+    {
+      "id": "e3",
+      "source": "reasoner",
+      "target": "coder",
+      "condition": "success"
+    },
+    {
+      "id": "e4",
+      "source": "coder",
+      "target": "verification",
+      "condition": "success"
+    },
+    {
+      "id": "e5",
+      "source": "verification",
+      "target": "reasoner",
+      "condition": "failure"
+    },
+    {
+      "id": "e6",
+      "source": "verification",
+      "target": "reasoner",
+      "condition": "retry"
+    }
+  ],
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  },
+  "metadata": {
+    "author": "Harness",
+    "tags": [
+      "builtin",
+      "core-flow",
+      "acceptance-test"
+    ],
+    "entryPoints": [
+      "prompt-engineer"
+    ],
+    "globalConfig": {}
+  },
+  "createdAt": 1700000000000,
+  "updatedAt": 1700000000000
+}

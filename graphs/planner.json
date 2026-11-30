@@ -1,0 +1,216 @@
+{
+  "id": "planner",
+  "name": "Planner",
+  "description": "Two-phase planner: plan once, then execute the per-step subgraph for each step",
+  "version": 3,
+  "nodes": [
+    {
+      "id": "prompt-engineer",
+      "type": "prompt-engineer",
+      "position": {
+        "x": 100,
+        "y": 100
+      },
+      "config": {
+        "description": "Clarifies user intent through Q&A",
+        "temperature": 0.3,
+        "maxTokens": 2048,
+        "requireClarification": true
+      }
+    },
+    {
+      "id": "task-planner",
+      "type": "task-planner",
+      "position": {
+        "x": 100,
+        "y": 300
+      },
+      "config": {
+        "description": "Manages todo list with status tracking",
+        "operation": "add",
+        "autoSync": true
+      }
+    },
+    {
+      "id": "planner",
+      "type": "planner",
+      "position": {
+        "x": 100,
+        "y": 500
+      },
+      "config": {
+        "description": "Creates execution plan from clarified task",
+        "temperature": 0.2,
+        "maxTokens": 4096,
+        "planningDepth": 3,
+        "includeConstraints": true
+      }
+    },
+    {
+      "id": "memory-manager",
+      "type": "memory-manager",
+      "position": {
+        "x": 400,
+        "y": 300
+      },
+      "config": {
+        "description": "Manages persistent memory (AGENTS.md) across sessions",
+        "operation": "load",
+        "autoSaveIntervalMs": 60000
+      }
+    },
+    {
+      "id": "subagent-spawner",
+      "type": "subagent-spawner",
+      "position": {
+        "x": 400,
+        "y": 500
+      },
+      "config": {
+        "description": "Spawns isolated subagent for parallel task execution",
+        "subgraphId": "planner-step-subgraph",
+        "isolatedContext": true,
+        "timeoutMs": 300000,
+        "maxRetries": 1
+      }
+    },
+    {
+      "id": "context-manager",
+      "type": "context-manager",
+      "position": {
+        "x": 700,
+        "y": 300
+      },
+      "config": {
+        "description": "Builds repo map, compresses history, isolates subagent context",
+        "operation": "build_repo_map",
+        "includeTests": false,
+        "maxSymbols": 500,
+        "compressionRatio": 0.4
+      }
+    },
+    {
+      "id": "skill-loader",
+      "type": "skill-loader",
+      "position": {
+        "x": 700,
+        "y": 500
+      },
+      "config": {
+        "description": "Loads skills from 7 discovery paths with progressive disclosure",
+        "skillName": "python-oop",
+        "loadFull": false,
+        "autoInvoke": false
+      }
+    },
+    {
+      "id": "verification",
+      "type": "verification",
+      "position": {
+        "x": 1000,
+        "y": 300
+      },
+      "config": {
+        "description": "Verifies implementation against plan and requirements",
+        "temperature": 0.1,
+        "maxTokens": 4096,
+        "requireAllPass": true,
+        "runTests": true
+      }
+    },
+    {
+      "id": "human-in-the-loop",
+      "type": "human-in-the-loop",
+      "position": {
+        "x": 1000,
+        "y": 500
+      },
+      "config": {
+        "description": "Requires human approval for sensitive operations",
+        "requireApprovalFor": [
+          "write",
+          "execute",
+          "delete"
+        ],
+        "timeoutMs": 300000,
+        "timeoutAction": "deny",
+        "allowModify": true
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "prompt-engineer",
+      "target": "task-planner",
+      "condition": "success"
+    },
+    {
+      "id": "e2",
+      "source": "task-planner",
+      "target": "planner",
+      "condition": "success"
+    },
+    {
+      "id": "e3",
+      "source": "planner",
+      "target": "memory-manager",
+      "condition": "success"
+    },
+    {
+      "id": "e4",
+      "source": "memory-manager",
+      "target": "subagent-spawner",
+      "condition": "success"
+    },
+    {
+      "id": "e5",
+      "source": "subagent-spawner",
+      "target": "context-manager",
+      "condition": "success"
+    },
+    {
+      "id": "e6",
+      "source": "context-manager",
+      "target": "skill-loader",
+      "condition": "success"
+    },
+    {
+      "id": "e7",
+      "source": "skill-loader",
+      "target": "verification",
+      "condition": "success"
+    },
+    {
+      "id": "e8",
+      "source": "verification",
+      "target": "subagent-spawner",
+      "condition": "retry"
+    },
+    {
+      "id": "e9",
+      "source": "verification",
+      "target": "human-in-the-loop",
+      "condition": "success"
+    }
+  ],
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  },
+  "metadata": {
+    "author": "Harness",
+    "tags": [
+      "builtin",
+      "planner",
+      "two-phase"
+    ],
+    "entryPoints": [
+      "prompt-engineer"
+    ],
+    "globalConfig": {}
+  },
+  "createdAt": 1700000000000,
+  "updatedAt": 1700000000000
+}

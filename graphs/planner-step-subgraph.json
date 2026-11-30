@@ -1,0 +1,295 @@
+{
+  "id": "planner-step-subgraph",
+  "name": "Planner Step Subgraph",
+  "description": "Subgraph for executing a single plan step (terminating)",
+  "version": 3,
+  "nodes": [
+    {
+      "id": "prompt-engineer",
+      "type": "prompt-engineer",
+      "position": {
+        "x": 100,
+        "y": 100
+      },
+      "config": {
+        "description": "Clarifies user intent through Q&A",
+        "temperature": 0.3,
+        "maxTokens": 2048,
+        "requireClarification": true
+      }
+    },
+    {
+      "id": "reasoner",
+      "type": "reasoner",
+      "position": {
+        "x": 100,
+        "y": 300
+      },
+      "config": {
+        "description": "Analyzes context, produces reasoning for implementation",
+        "temperature": 0.1,
+        "maxTokens": 8192,
+        "reasoningMode": "analytical"
+      }
+    },
+    {
+      "id": "coder",
+      "type": "coder",
+      "position": {
+        "x": 100,
+        "y": 500
+      },
+      "config": {
+        "description": "Implements code changes based on plan and reasoning",
+        "temperature": 0.1,
+        "maxTokens": 8192,
+        "enforceSingleUnit": true
+      }
+    },
+    {
+      "id": "file-getter",
+      "type": "file-getter",
+      "position": {
+        "x": 400,
+        "y": 300
+      },
+      "config": {
+        "description": "Reads files, functions, classes, or searches codebase",
+        "operation": "read_file",
+        "includeTests": false,
+        "maxResults": 50
+      }
+    },
+    {
+      "id": "manipulate",
+      "type": "manipulate",
+      "position": {
+        "x": 400,
+        "y": 500
+      },
+      "config": {
+        "description": "Writes, edits, or deletes files",
+        "operation": "write_file",
+        "backup": true,
+        "requireApproval": true
+      }
+    },
+    {
+      "id": "build-run",
+      "type": "build-run",
+      "position": {
+        "x": 700,
+        "y": 500
+      },
+      "config": {
+        "description": "Executes build commands, tests, linting",
+        "command": "",
+        "captureOutput": true,
+        "requireApproval": false
+      }
+    },
+    {
+      "id": "verification",
+      "type": "verification",
+      "position": {
+        "x": 700,
+        "y": 700
+      },
+      "config": {
+        "description": "Verifies implementation against plan and requirements",
+        "temperature": 0.1,
+        "maxTokens": 4096,
+        "requireAllPass": true,
+        "runTests": true
+      }
+    },
+    {
+      "id": "context-manager",
+      "type": "context-manager",
+      "position": {
+        "x": 1000,
+        "y": 300
+      },
+      "config": {
+        "description": "Builds repo map, compresses history, isolates subagent context",
+        "operation": "build_repo_map",
+        "includeTests": false,
+        "maxSymbols": 500,
+        "compressionRatio": 0.4
+      }
+    },
+    {
+      "id": "memory-manager",
+      "type": "memory-manager",
+      "position": {
+        "x": 1000,
+        "y": 500
+      },
+      "config": {
+        "description": "Manages persistent memory (AGENTS.md) across sessions",
+        "operation": "load",
+        "autoSaveIntervalMs": 60000
+      }
+    },
+    {
+      "id": "skill-loader",
+      "type": "skill-loader",
+      "position": {
+        "x": 1000,
+        "y": 700
+      },
+      "config": {
+        "description": "Loads skills from 7 discovery paths with progressive disclosure",
+        "skillName": "",
+        "loadFull": false,
+        "autoInvoke": false
+      }
+    },
+    {
+      "id": "subagent-spawner",
+      "type": "subagent-spawner",
+      "position": {
+        "x": 1300,
+        "y": 300
+      },
+      "config": {
+        "description": "Spawns isolated subagent for parallel task execution",
+        "subgraphId": "planner-step-subgraph",
+        "isolatedContext": true,
+        "timeoutMs": 300000,
+        "maxRetries": 1
+      }
+    },
+    {
+      "id": "human-in-the-loop",
+      "type": "human-in-the-loop",
+      "position": {
+        "x": 1300,
+        "y": 500
+      },
+      "config": {
+        "description": "Requires human approval for sensitive operations",
+        "requireApprovalFor": [
+          "write",
+          "execute",
+          "delete"
+        ],
+        "timeoutMs": 300000,
+        "timeoutAction": "deny",
+        "allowModify": true
+      }
+    },
+    {
+      "id": "task-planner",
+      "type": "task-planner",
+      "position": {
+        "x": 1300,
+        "y": 700
+      },
+      "config": {
+        "description": "Manages todo list with status tracking",
+        "operation": "update",
+        "autoSync": true
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "prompt-engineer",
+      "target": "task-planner",
+      "condition": "success"
+    },
+    {
+      "id": "e2",
+      "source": "task-planner",
+      "target": "context-manager",
+      "condition": "success"
+    },
+    {
+      "id": "e3",
+      "source": "context-manager",
+      "target": "skill-loader",
+      "condition": "success"
+    },
+    {
+      "id": "e4",
+      "source": "skill-loader",
+      "target": "reasoner",
+      "condition": "success"
+    },
+    {
+      "id": "e5",
+      "source": "reasoner",
+      "target": "subagent-spawner",
+      "condition": "success"
+    },
+    {
+      "id": "e6",
+      "source": "subagent-spawner",
+      "target": "coder",
+      "condition": "success"
+    },
+    {
+      "id": "e7",
+      "source": "coder",
+      "target": "file-getter",
+      "condition": "success"
+    },
+    {
+      "id": "e8",
+      "source": "file-getter",
+      "target": "manipulate",
+      "condition": "success"
+    },
+    {
+      "id": "e9",
+      "source": "manipulate",
+      "target": "build-run",
+      "condition": "success"
+    },
+    {
+      "id": "e10",
+      "source": "build-run",
+      "target": "verification",
+      "condition": "success"
+    },
+    {
+      "id": "e11",
+      "source": "verification",
+      "target": "reasoner",
+      "condition": "retry"
+    },
+    {
+      "id": "e12",
+      "source": "verification",
+      "target": "human-in-the-loop",
+      "condition": "success"
+    },
+    {
+      "id": "e13",
+      "source": "human-in-the-loop",
+      "target": "memory-manager",
+      "condition": "success"
+    }
+  ],
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  },
+  "metadata": {
+    "author": "Harness",
+    "tags": [
+      "builtin",
+      "planner-step",
+      "subgraph"
+    ],
+    "entryPoints": [
+      "prompt-engineer"
+    ],
+    "globalConfig": {}
+  },
+  "createdAt": 1700000000000,
+  "updatedAt": 1700000000000
+}

@@ -1,0 +1,228 @@
+{
+  "id": "single-loop",
+  "name": "Single Loop",
+  "description": "Minimal single-loop graph: plan, implement, verify (retry on failure), human approval",
+  "version": 3,
+  "nodes": [
+    {
+      "id": "prompt-engineer",
+      "type": "prompt-engineer",
+      "position": {
+        "x": 100,
+        "y": 100
+      },
+      "config": {
+        "description": "Clarifies user intent through Q&A",
+        "temperature": 0.3,
+        "maxTokens": 2048,
+        "requireClarification": true
+      }
+    },
+    {
+      "id": "planner",
+      "type": "planner",
+      "position": {
+        "x": 100,
+        "y": 300
+      },
+      "config": {
+        "description": "Creates execution plan from clarified task",
+        "temperature": 0.2,
+        "maxTokens": 4096,
+        "planningDepth": 3,
+        "includeConstraints": true
+      }
+    },
+    {
+      "id": "reasoner",
+      "type": "reasoner",
+      "position": {
+        "x": 100,
+        "y": 500
+      },
+      "config": {
+        "description": "Analyzes context, produces reasoning for implementation",
+        "temperature": 0.1,
+        "maxTokens": 8192,
+        "reasoningMode": "analytical"
+      }
+    },
+    {
+      "id": "coder",
+      "type": "coder",
+      "position": {
+        "x": 100,
+        "y": 700
+      },
+      "config": {
+        "description": "Implements code changes based on plan and reasoning",
+        "temperature": 0.1,
+        "maxTokens": 8192,
+        "enforceSingleUnit": true
+      }
+    },
+    {
+      "id": "verification",
+      "type": "verification",
+      "position": {
+        "x": 100,
+        "y": 900
+      },
+      "config": {
+        "description": "Verifies implementation against plan and requirements",
+        "question": {
+          "id": "q1",
+          "prompt": "Does the implementation satisfy the acceptance criteria?",
+          "options": [
+            { "id": "opt-pass", "label": "Pass" },
+            { "id": "opt-fail", "label": "Fail" }
+          ]
+        },
+        "correctOptionId": "opt-pass",
+        "threshold": 0.5,
+        "minConfidence": 0
+      },
+      "dynamicPorts": {
+        "outputs": [
+          { "id": "opt-pass", "name": "Pass", "type": "any", "description": "Answer option \"Pass\" — emits the incoming payload when selected" },
+          { "id": "opt-fail", "name": "Fail", "type": "any", "description": "Answer option \"Fail\" — emits the incoming payload when selected" }
+        ]
+      }
+    },
+    {
+      "id": "file-getter",
+      "type": "file-getter",
+      "position": {
+        "x": 400,
+        "y": 500
+      },
+      "config": {
+        "description": "Reads files, functions, classes, or searches codebase",
+        "operation": "read_file",
+        "includeTests": false,
+        "maxResults": 50
+      }
+    },
+    {
+      "id": "manipulate",
+      "type": "manipulate",
+      "position": {
+        "x": 400,
+        "y": 700
+      },
+      "config": {
+        "description": "Writes, edits, or deletes files",
+        "operation": "write_file",
+        "backup": true,
+        "requireApproval": true
+      }
+    },
+    {
+      "id": "build-run",
+      "type": "build-run",
+      "position": {
+        "x": 700,
+        "y": 700
+      },
+      "config": {
+        "description": "Executes build commands, tests, linting",
+        "command": "",
+        "captureOutput": true,
+        "requireApproval": false
+      }
+    },
+    {
+      "id": "human-in-the-loop",
+      "type": "human-in-the-loop",
+      "position": {
+        "x": 700,
+        "y": 900
+      },
+      "config": {
+        "description": "Requires human approval for sensitive operations",
+        "requireApprovalFor": [
+          "write",
+          "execute",
+          "delete"
+        ],
+        "timeoutMs": 300000,
+        "timeoutAction": "deny",
+        "allowModify": true
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "prompt-engineer",
+      "target": "planner",
+      "condition": "success"
+    },
+    {
+      "id": "e2",
+      "source": "planner",
+      "target": "reasoner",
+      "condition": "success"
+    },
+    {
+      "id": "e3",
+      "source": "reasoner",
+      "target": "coder",
+      "condition": "success"
+    },
+    {
+      "id": "e4",
+      "source": "coder",
+      "target": "file-getter",
+      "condition": "success"
+    },
+    {
+      "id": "e5",
+      "source": "file-getter",
+      "target": "manipulate",
+      "condition": "success"
+    },
+    {
+      "id": "e6",
+      "source": "manipulate",
+      "target": "build-run",
+      "condition": "success"
+    },
+    {
+      "id": "e7",
+      "source": "build-run",
+      "target": "verification",
+      "condition": "success"
+    },
+    {
+      "id": "e8",
+      "source": "verification",
+      "target": "reasoner",
+      "condition": "retry"
+    },
+    {
+      "id": "e9",
+      "source": "verification",
+      "target": "human-in-the-loop",
+      "condition": "success"
+    }
+  ],
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  },
+  "metadata": {
+    "author": "Harness",
+    "tags": [
+      "builtin",
+      "single-loop"
+    ],
+    "entryPoints": [
+      "prompt-engineer"
+    ],
+    "globalConfig": {}
+  },
+  "createdAt": 1700000000000,
+  "updatedAt": 1700000000000
+}

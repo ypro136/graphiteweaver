@@ -1,0 +1,625 @@
+================================================================================
+HARNESS EXECUTION REPORT
+================================================================================
+
+Run ID:       run-42-1795974664874
+Graph ID:     current-graph
+Graph Name:   test
+Status:       COMPLETED
+Started:      11/29/2026, 7:51:04 PM
+Ended:        11/29/2026, 7:51:04 PM
+Duration:     17ms
+
+--------------------------------------------------------------------------------
+EXECUTION SUMMARY
+--------------------------------------------------------------------------------
+Total Nodes:        14
+Completed Nodes:    10
+Failed Nodes:       0
+Total Edges:        20
+Loop Traversals:    0
+Fan-out Expansions: 0
+Total Duration:     17ms
+Total Log Entries:  39
+
+
+--------------------------------------------------------------------------------
+FAN-OUT ELEMENTS
+--------------------------------------------------------------------------------
+  Element 0 (human-in-the-loop-1795952342087): ✗ DENIED
+  Element 1 (human-in-the-loop-1795952342087): ✓ APPROVED
+  Element 2 (human-in-the-loop-1795952342087): ✗ DENIED
+  Element 3 (human-in-the-loop-1795952342087): ✗ DENIED
+  Element 4 (human-in-the-loop-1795952342087): ✓ APPROVED
+  Element 5 (human-in-the-loop-1795952342087): ✗ DENIED
+--------------------------------------------------------------------------------
+NODE EXECUTION SUMMARY
+--------------------------------------------------------------------------------
+
+  prompt-engineer-1795952120033 (prompt-engineer)
+    Executions:     1
+    Status:         completed
+    Total Duration: 0ms
+    Last End:         11/29/2026, 7:51:04 PM
+    Outputs:
+      task: Clarified task from user prompt
+
+  planner-1795952122951 (planner)
+    Executions:     1
+    Status:         completed
+    Total Duration: 0ms
+    Last End:         11/29/2026, 7:51:04 PM
+    Outputs:
+      plan:       {
+        "steps": [
+          "Step 1",
+          "Step 2",
+          "Step 3"
+        ],
+        "task": "Clarified task from user prompt"
+      }
+
+  task-planner-1795952127593 (task-planner)
+    Executions:     1
+    Status:         completed
+    Total Duration: 0ms
+    Last End:         11/29/2026, 7:51:04 PM
+    Outputs:
+      tasks:       [
+        {
+          "id": "t1",
+          "title": "Step 1",
+          "status": "pending"
+        },
+        {
+          "id": "t2",
+          "title": "Step 2",
+          "status": "pending"
+        },
+        {
+          "id": "t3",
+          "title": "Step 3",
+          "status": "pending"
+        },
+        {
+          "id": "t4",
+          "title": "Step 4",
+          "status": "pending"
+        },
+        {
+          "id": "t5",
+          "title": "Step 5",
+          "status": "pending"
+        },
+        {
+          "id": "t6",
+          "title": "Step 6",
+          "status": "pending"
+        }
+      ]
+
+  array-fanout-1795952132727 (array-fanout)
+    Executions:     1
+    Status:         completed
+    Total Duration: 0ms
+    Last End:         11/29/2026, 7:51:04 PM
+    Outputs:
+      success:       [
+        {
+          "decision": {
+            "approved": false
+          }
+        },
+        {
+          "decision": {
+            "approved": true
+          }
+        },
+        {
+          "decision": {
+            "approved": false
+          }
+        },
+        {
+          "decision": {
+            "approved": false
+          }
+        },
+        {
+          "decision": {
+            "approved": true
+          }
+        },
+        {
+          "decision": {
+            "approved": false
+          }
+        }
+      ]
+      failure:       []
+      always:       {
+        "results": [
+          {
+            "decision": {
+              "approved": false
+            }
+          },
+          {
+            "decision": {
+              "approved": true
+            }
+          },
+          {
+            "decision": {
+              "approved": false
+            }
+          },
+          {
+            "decision": {
+              "approved": false
+            }
+          },
+          {
+            "decision": {
+              "approved": true
+            }
+          },
+          {
+            "decision": {
+              "approved": false
+            }
+          }
+        ],
+        "errors": [],
+        "succeeded": 6,
+        "failed": 0,
+        "total": 6
+      }
+      groupResult:       {
+        "elements": [
+          {
+            "index": 0,
+            "status": "completed",
+            "result": {
+              "decision": {
+                "approved": false
+              }
+            },
+            "terminals": [
+              "human-in-the-loop-1795952342087"
+            ]
+          },
+          {
+            "index": 1,
+            "status": "completed",
+            "result": {
+              "decision": {
+                "approved": true
+              }
+            },
+            "terminals": [
+              "human-in-the-loop-1795952342087"
+            ]
+          },
+          {
+            "index": 2,
+            "status": "completed",
+            "result": {
+              "decision": {
+                "approved": false
+              }
+            },
+            "terminals": [
+              "human-in-the-loop-1795952342087"
+            ]
+          },
+          {
+            "index": 3,
+            "status": "completed",
+            "result": {
+              "decision": {
+                "approved": false
+              }
+            },
+            "terminals": [
+              "human-in-the-loop-1795952342087"
+            ]
+          },
+          {
+            "index": 4,
+            "status": "completed",
+            "result": {
+              "decision": {
+                "approved": true
+              }
+            },
+            "terminals": [
+              "human-in-the-loop-1795952342087"
+            ]
+          },
+          {
+            "index": 5,
+            "status": "completed",
+            "result": {
+              "decision": {
+                "approved": false
+              }
+            },
+            "terminals": [
+              "human-in-the-loop-1795952342087"
+            ]
+          }
+        ],
+        "aggregate": {
+          "results": [
+            {
+              "decision": {
+                "approved": false
+              }
+            },
+            {
+              "decision": {
+                "approved": true
+              }
+            },
+            {
+              "decision": {
+                "approved": false
+              }
+            },
+            {
+              "decision": {
+                "approved": false
+              }
+            },
+            {
+              "decision": {
+                "approved": true
+              }
+            },
+            {
+              "decision": {
+                "approved": false
+              }
+            }
+          ],
+          "errors": [],
+          "succeeded": 6,
+          "failed": 0,
+          "total": 6
+        },
+        "warnings": [],
+        "snapshot": {
+          "variables": [
+            "plan",
+            "plan_always",
+            "plan_success",
+            "task",
+            "task_always",
+            "task_success",
+            "tasks",
+            "tasks_always",
+            "tasks_success"
+          ],
+          "scope": [
+            "planner-1795952122951",
+            "prompt-engineer-1795952120033",
+            "task-planner-1795952127593"
+          ],
+          "constants": []
+        }
+      }
+
+  human-in-the-loop-1795952342087 (fan-out group)
+    Note: This node only executed as fan-out elements (6 elements)
+    Fan-out Elements (6):
+      Element 0: ✗ {"approved":false}
+      Element 1: ✓ {"approved":true}
+      Element 2: ✗ {"approved":false}
+      Element 3: ✗ {"approved":false}
+      Element 4: ✓ {"approved":true}
+      Element 5: ✗ {"approved":false}
+
+--------------------------------------------------------------------------------
+EXECUTION TIMELINE
+--------------------------------------------------------------------------------
+[7:51:04 PM] START: Run started: run-42-1795974664874
+[7:51:04 PM] START: Graph started: current-graph
+[7:51:04 PM] :prompt-engineer-1795952120033 CHECKPOINT: Checkpoint saved: chk-run-1795974664825-p2qw7h-prompt-engineer-1795952120033-1795974664881
+[7:51:04 PM] prompt-engineer:prompt-engineer-1795952120033 NODE_COMPLETED: prompt engineer(user prompt + Q&A)
+[7:51:04 PM] prompt-engineer:prompt-engineer-1795952120033 NODE_COMPLETED: Node completed in 0ms
+[7:51:04 PM] :planner-1795952122951 CHECKPOINT: Checkpoint saved: chk-run-1795974664825-p2qw7h-planner-1795952122951-1795974664883
+[7:51:04 PM] planner:planner-1795952122951 NODE_COMPLETED: planner produced a plan
+[7:51:04 PM] planner:planner-1795952122951 NODE_COMPLETED: Node completed in 0ms
+[7:51:04 PM] :task-planner-1795952127593 CHECKPOINT: Checkpoint saved: chk-run-1795974664825-p2qw7h-task-planner-1795952127593-1795974664884
+[7:51:04 PM] task-planner:task-planner-1795952127593 NODE_COMPLETED: task-planner updated todo: create
+[7:51:04 PM] task-planner:task-planner-1795952127593 NODE_COMPLETED: Node completed in 0ms
+[7:51:04 PM] :array-fanout-1795952132727 CHECKPOINT: Checkpoint saved: chk-run-1795974664825-p2qw7h-array-fanout-1795952132727::element:0-1795974664889
+[7:51:04 PM] :array-fanout-1795952132727 CHECKPOINT: Checkpoint saved: chk-run-1795974664825-p2qw7h-array-fanout-1795952132727::element:1-1795974664889
+[7:51:04 PM] :array-fanout-1795952132727 CHECKPOINT: Checkpoint saved: chk-run-1795974664825-p2qw7h-array-fanout-1795952132727::element:2-1795974664889
+[7:51:04 PM] :array-fanout-1795952132727 CHECKPOINT: Checkpoint saved: chk-run-1795974664825-p2qw7h-array-fanout-1795952132727::element:3-1795974664890
+[7:51:04 PM] :array-fanout-1795952132727 CHECKPOINT: Checkpoint saved: chk-run-1795974664825-p2qw7h-array-fanout-1795952132727::element:4-1795974664890
+[7:51:04 PM] :array-fanout-1795952132727 CHECKPOINT: Checkpoint saved: chk-run-1795974664825-p2qw7h-array-fanout-1795952132727::element:5-1795974664890
+[7:51:04 PM] :array-fanout-1795952132727 CHECKPOINT: Checkpoint saved: chk-run-1795974664825-p2qw7h-array-fanout-1795952132727-1795974664891
+[7:51:04 PM] array-fanout:array-fanout-1795952132727 NODE_COMPLETED: Array fan-out: 6 element(s), 6 succeeded, 0 failed
+[7:51:04 PM] array-fanout:array-fanout-1795952132727 NODE_COMPLETED: Fan-out element 0: completed
+[7:51:04 PM] array-fanout:array-fanout-1795952132727 NODE_COMPLETED: Fan-out element 1: completed
+[7:51:04 PM] array-fanout:array-fanout-1795952132727 NODE_COMPLETED: Fan-out element 2: completed
+[7:51:04 PM] array-fanout:array-fanout-1795952132727 NODE_COMPLETED: Fan-out element 3: completed
+[7:51:04 PM] array-fanout:array-fanout-1795952132727 NODE_COMPLETED: Fan-out element 4: completed
+[7:51:04 PM] array-fanout:array-fanout-1795952132727 NODE_COMPLETED: Fan-out element 5: completed
+[7:51:04 PM] array-fanout:array-fanout-1795952132727 NODE_COMPLETED: Node completed in 0ms
+[7:51:04 PM] human-in-the-loop:human-in-the-loop-1795952342087__fanout_0 NODE_COMPLETED: Fan-out element 0: completed
+[7:51:04 PM] human-in-the-loop:human-in-the-loop-1795952342087__fanout_0 NODE_COMPLETED: Node completed in 0ms
+[7:51:04 PM] human-in-the-loop:human-in-the-loop-1795952342087__fanout_1 NODE_COMPLETED: Fan-out element 1: completed
+[7:51:04 PM] human-in-the-loop:human-in-the-loop-1795952342087__fanout_1 NODE_COMPLETED: Node completed in 0ms
+[7:51:04 PM] human-in-the-loop:human-in-the-loop-1795952342087__fanout_2 NODE_COMPLETED: Fan-out element 2: completed
+[7:51:04 PM] human-in-the-loop:human-in-the-loop-1795952342087__fanout_2 NODE_COMPLETED: Node completed in 0ms
+[7:51:04 PM] human-in-the-loop:human-in-the-loop-1795952342087__fanout_3 NODE_COMPLETED: Fan-out element 3: completed
+[7:51:04 PM] human-in-the-loop:human-in-the-loop-1795952342087__fanout_3 NODE_COMPLETED: Node completed in 0ms
+[7:51:04 PM] human-in-the-loop:human-in-the-loop-1795952342087__fanout_4 NODE_COMPLETED: Fan-out element 4: completed
+[7:51:04 PM] human-in-the-loop:human-in-the-loop-1795952342087__fanout_4 NODE_COMPLETED: Node completed in 0ms
+[7:51:04 PM] human-in-the-loop:human-in-the-loop-1795952342087__fanout_5 NODE_COMPLETED: Fan-out element 5: completed
+[7:51:04 PM] human-in-the-loop:human-in-the-loop-1795952342087__fanout_5 NODE_COMPLETED: Node completed in 0ms
+[7:51:04 PM] END: Graph completed successfully
+
+--------------------------------------------------------------------------------
+FINAL CONTEXT (deduplicated)
+--------------------------------------------------------------------------------
+  task:
+Clarified task from user prompt
+  plan:
+    {
+      "steps": [
+        "Step 1",
+        "Step 2",
+        "Step 3"
+      ],
+      "task": "Clarified task from user prompt"
+    }
+  tasks:
+    [
+      {
+        "id": "t1",
+        "title": "Step 1",
+        "status": "pending"
+      },
+      {
+        "id": "t2",
+        "title": "Step 2",
+        "status": "pending"
+      },
+      {
+        "id": "t3",
+        "title": "Step 3",
+        "status": "pending"
+      },
+      {
+        "id": "t4",
+        "title": "Step 4",
+        "status": "pending"
+      },
+      {
+        "id": "t5",
+        "title": "Step 5",
+        "status": "pending"
+      },
+      {
+        "id": "t6",
+        "title": "Step 6",
+        "status": "pending"
+      }
+    ]
+  success:
+    [
+      {
+        "decision": {
+          "approved": false
+        }
+      },
+      {
+        "decision": {
+          "approved": true
+        }
+      },
+      {
+        "decision": {
+          "approved": false
+        }
+      },
+      {
+        "decision": {
+          "approved": false
+        }
+      },
+      {
+        "decision": {
+          "approved": true
+        }
+      },
+      {
+        "decision": {
+          "approved": false
+        }
+      }
+    ]
+  failure:
+    []
+  always:
+    {
+      "results": [
+        {
+          "decision": {
+            "approved": false
+          }
+        },
+        {
+          "decision": {
+            "approved": true
+          }
+        },
+        {
+          "decision": {
+            "approved": false
+          }
+        },
+        {
+          "decision": {
+            "approved": false
+          }
+        },
+        {
+          "decision": {
+            "approved": true
+          }
+        },
+        {
+          "decision": {
+            "approved": false
+          }
+        }
+      ],
+      "errors": [],
+      "succeeded": 6,
+      "failed": 0,
+      "total": 6
+    }
+  groupResult:
+    {
+      "elements": [
+        {
+          "index": 0,
+          "status": "completed",
+          "result": {
+            "decision": {
+              "approved": false
+            }
+          },
+          "terminals": [
+            "human-in-the-loop-1795952342087"
+          ]
+        },
+        {
+          "index": 1,
+          "status": "completed",
+          "result": {
+            "decision": {
+              "approved": true
+            }
+          },
+          "terminals": [
+            "human-in-the-loop-1795952342087"
+          ]
+        },
+        {
+          "index": 2,
+          "status": "completed",
+          "result": {
+            "decision": {
+              "approved": false
+            }
+          },
+          "terminals": [
+            "human-in-the-loop-1795952342087"
+          ]
+        },
+        {
+          "index": 3,
+          "status": "completed",
+          "result": {
+            "decision": {
+              "approved": false
+            }
+          },
+          "terminals": [
+            "human-in-the-loop-1795952342087"
+          ]
+        },
+        {
+          "index": 4,
+          "status": "completed",
+          "result": {
+            "decision": {
+              "approved": true
+            }
+          },
+          "terminals": [
+            "human-in-the-loop-1795952342087"
+          ]
+        },
+        {
+          "index": 5,
+          "status": "completed",
+          "result": {
+            "decision": {
+              "approved": false
+            }
+          },
+          "terminals": [
+            "human-in-the-loop-1795952342087"
+          ]
+        }
+      ],
+      "aggregate": {
+        "results": [
+          {
+            "decision": {
+              "approved": false
+            }
+          },
+          {
+            "decision": {
+              "approved": true
+            }
+          },
+          {
+            "decision": {
+              "approved": false
+            }
+          },
+          {
+            "decision": {
+              "approved": false
+            }
+          },
+          {
+            "decision": {
+              "approved": true
+            }
+          },
+          {
+            "decision": {
+              "approved": false
+            }
+          }
+        ],
+        "errors": [],
+        "succeeded": 6,
+        "failed": 0,
+        "total": 6
+      },
+      "warnings": [],
+      "snapshot": {
+        "variables": [
+          "plan",
+          "plan_always",
+          "plan_success",
+          "task",
+          "task_always",
+          "task_success",
+          "tasks",
+          "tasks_always",
+          "tasks_success"
+        ],
+        "scope": [
+          "planner-1795952122951",
+          "prompt-engineer-1795952120033",
+          "task-planner-1795952127593"
+        ],
+        "constants": []
+      }
+    }
+
+================================================================================
+END OF REPORT - 11/29/2026, 7:51:04 PM
+================================================================================
