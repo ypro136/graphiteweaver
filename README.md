@@ -2,9 +2,14 @@
 
 **Graph-first LLM harness for software development** — a framework for building AI agents that operate on graph-structured workflows.
 
+> ⚠️ **Early Alpha — Not Production Ready**
+> - **No Windows support** (Linux/macOS only)
+> - **No actual LLM API calls** — all node types are simulated/test doubles
+> - This is a **graph execution engine + CLI + GUI**, not yet a full LLM harness
+
 ---
 
-## ✅ What Works
+## ✅ What Works (Graph Engine + CLI + GUI)
 
 | Feature | Status | Description |
 |---------|--------|-------------|
@@ -33,7 +38,9 @@
 
 | Area | Gap | Priority |
 |------|-----|----------|
-| **Remote Backend** | No support for remote daemon execution (only local `python -m harness.daemon`) | Medium |
+| **No Windows Support** | Linux/macOS only; paths, process spawn, symlinks untested on Windows | Won't Fix (for now) |
+| **No Actual LLM Calls** | All node types are simulated/test doubles — no OpenAI/Anthropic/etc. API calls | High |
+| **No Remote Backend** | No support for remote daemon execution (only local `python -m harness.daemon`) | Medium |
 | **Authentication** | No built-in auth for daemon API (local-only) | Medium |
 | **Remote Graph Repo** | No built-in graph registry / marketplace | Low |
 | **Multi-user** | Single-user, local-only (no RBAC) | Low |
@@ -43,35 +50,41 @@
 | **Graph Migration** | v3→v5 auto-migration works, but no manual migration tool | Low |
 | **Telemetry** | No built-in metrics / tracing export | Low |
 | **Plugin System** | Interface defined but no examples / marketplace | Low |
-| **Windows** | Untested on Windows (paths, process spawn) | Medium |
 | **ARM64** | Untested on ARM64 | Low |
 | **Backend Swagger** | No OpenAPI spec for daemon API | Low |
+
+> **⚠️ Critical:** The "LLM" in "LLM harness" is currently aspirational. Node types like `reasoner`, `coder`, `verification`, `semif` are **simulated** — they return deterministic/fake outputs for testing the graph engine. Actual LLM provider integration is the **#1 priority**.
 
 ---
 
 ## 🗺️ Plan (Roadmap)
 
-### Phase 1: Stabilize & Harden (v0.2)
-- [ ] Windows path / process spawn fixes
+### Phase 1: LLM Integration (v0.2) — **Critical**
+- [ ] **LLM Provider Abstraction** — Pluggable provider interface (OpenAI, Anthropic, Gemini, local via Ollama/vLLM)
+- [ ] **Real LLM Node Implementations** — Replace simulators in `reasoner`, `coder`, `verification`, `semif`, `prompt-engineer`
+- [ ] **Streaming Support** — Token streaming for long-running LLM calls
+- [ ] **Token/Cost Tracking** — Per-node + per-run budgets with real usage
+
+### Phase 2: Stabilize & Harden (v0.3)
 - [ ] Daemon health check endpoint + CLI `doctor` auto-fix
 - [ ] Graph validation CLI (`graphiteweaver graph validate`)
 - [ ] Deterministic test seeds for all simulators
-- [ ] CI pipeline with Linux/macOS/Windows matrices
+- [ ] CI pipeline with Linux/macOS matrices (no Windows)
 
-### Phase 2: Developer Experience (v0.3)
+### Phase 3: Developer Experience (v0.4)
 - [ ] VS Code extension: graph visualizer + inline config
 - [ ] Language Server Protocol for `.graphiteweaver` files
 - [ ] Interactive `repl` with autocomplete + history
 - [ ] `graphiteweaver graph migrate` for manual migrations
 - [ ] Structured logging (JSONL) + OpenTelemetry export
 
-### Phase 3: Remote & Collaboration (v0.4)
+### Phase 4: Remote & Collaboration (v0.5)
 - [ ] Remote daemon protocol (gRPC + mTLS)
 - [ ] Project sync via Git remote
 - [ ] Shared graph registry (local-first, optional cloud)
 - [ ] Team projects with RBAC
 
-### Phase 4: Ecosystem (v1.0)
+### Phase 5: Ecosystem (v1.0)
 - [ ] Plugin SDK + example plugins (GitHub, Jira, Linear, Slack)
 - [ ] Graph marketplace / registry
 - [ ] Hosted cloud option (optional, self-hostable)
@@ -82,7 +95,7 @@
 ## 🚀 Quick Start
 
 ```bash
-# Install
+# Install (Linux/macOS only)
 ./install.sh --user
 source ~/.bashrc  # or ~/.zshrc
 
@@ -90,7 +103,7 @@ source ~/.bashrc  # or ~/.zshrc
 mkdir my-project && cd my-project
 graphiteweaver project init -g single-loop
 
-# Run a task
+# Run a task (currently uses SIMULATED nodes)
 graphiteweaver run "Add user authentication"
 
 # Or open the GUI
