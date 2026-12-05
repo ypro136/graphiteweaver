@@ -3,9 +3,11 @@
 **Graph-first LLM harness for software development** — a framework for building AI agents that operate on graph-structured workflows.
 
 > ⚠️ **Early Alpha — Not Production Ready**
-> - **No Windows support** (Linux/macOS only)
-> - **No actual LLM API calls** — all node types are simulated/test doubles
-> - This is a **graph execution engine + CLI + GUI**, not yet a full LLM harness
+> - Linux only (macOS/Windows untested, not in plan)
+> - No actual LLM API calls yet — all node types are simulated/test doubles
+> - Target APIs: **local models (Ollama/vLLM)** and **OpenRouter** only
+> - OpenAI, Anthropic, Gemini are **not in the plan**
+> - No license yet
 
 ---
 
@@ -38,8 +40,7 @@
 
 | Area | Gap | Priority |
 |------|-----|----------|
-| **No Windows Support** | Linux/macOS only; paths, process spawn, symlinks untested on Windows | Won't Fix (for now) |
-| **No Actual LLM Calls** | All node types are simulated/test doubles — no OpenAI/Anthropic/etc. API calls | High |
+| **No Actual LLM Calls** | All node types are simulated/test doubles — no OpenAI/Anthropic/Gemini/OpenRouter/local calls | Critical |
 | **No Remote Backend** | No support for remote daemon execution (only local `python -m harness.daemon`) | Medium |
 | **Authentication** | No built-in auth for daemon API (local-only) | Medium |
 | **Remote Graph Repo** | No built-in graph registry / marketplace | Low |
@@ -53,14 +54,12 @@
 | **ARM64** | Untested on ARM64 | Low |
 | **Backend Swagger** | No OpenAPI spec for daemon API | Low |
 
-> **⚠️ Critical:** The "LLM" in "LLM harness" is currently aspirational. Node types like `reasoner`, `coder`, `verification`, `semif` are **simulated** — they return deterministic/fake outputs for testing the graph engine. Actual LLM provider integration is the **#1 priority**.
-
 ---
 
 ## 🗺️ Plan (Roadmap)
 
 ### Phase 1: LLM Integration (v0.2) — **Critical**
-- [ ] **LLM Provider Abstraction** — Pluggable provider interface (OpenAI, Anthropic, Gemini, local via Ollama/vLLM)
+- [ ] **LLM Provider Abstraction** — Pluggable provider interface (Ollama/vLLM, OpenRouter)
 - [ ] **Real LLM Node Implementations** — Replace simulators in `reasoner`, `coder`, `verification`, `semif`, `prompt-engineer`
 - [ ] **Streaming Support** — Token streaming for long-running LLM calls
 - [ ] **Token/Cost Tracking** — Per-node + per-run budgets with real usage
@@ -71,7 +70,8 @@
 - [ ] Deterministic test seeds for all simulators
 - [ ] CI pipeline with Linux/macOS matrices (no Windows)
 
-### Phase 3: Developer Experience (v0.4)
+### Phase 3: Chat Interface & Developer Experience (v0.4)
+- [ ] **Separate Chat Interface** — Separate chat application for using the harness (separate from GUI)
 - [ ] VS Code extension: graph visualizer + inline config
 - [ ] Language Server Protocol for `.graphiteweaver` files
 - [ ] Interactive `repl` with autocomplete + history
@@ -95,7 +95,7 @@
 ## 🚀 Quick Start
 
 ```bash
-# Install (Linux/macOS only)
+# Install (Linux only)
 ./install.sh --user
 source ~/.bashrc  # or ~/.zshrc
 
@@ -131,21 +131,36 @@ my-project/
 ```yaml
 version: 1
 providers:
-  - id: openai
-    name: OpenAI
-    type: openai
-    api_key_env: OPENAI_API_KEY
+  - id: ollama
+    name: Ollama
+    type: ollama
+    base_url: http://localhost:11434
     models:
-      - id: gpt-4-turbo
-        name: GPT-4 Turbo
-        context_window: 128000
+      - id: llama3.1
+        name: Llama 3.1
+        context_window: 131072
+        max_output_tokens: 8192
+        supports_tools: true
+      - id: codellama
+        name: CodeLlama
+        context_window: 131072
         max_output_tokens: 4096
+        supports_tools: true
+  - id: openrouter
+    name: OpenRouter
+    type: openrouter
+    api_key_env: OPENROUTER_API_KEY
+    models:
+      - id: anthropic/claude-3.5-sonnet
+        name: Claude 3.5 Sonnet
+        context_window: 200000
+        max_output_tokens: 8192
         supports_tools: true
         supports_vision: true
 roles:
-  reasoning: openai/gpt-4-turbo
-  coder: openai/gpt-4-turbo
-  verification: openai/gpt-4o
+  reasoning: ollama/llama3.1
+  coder: ollama/codellama
+  verification: openrouter/anthropic/claude-3.5-sonnet
 budgets:
   max_steps_per_task: 60
   max_usd_per_task: 1.0
@@ -171,4 +186,4 @@ pnpm dev  # starts frontend + backend
 
 ## 📄 License
 
-MIT License — see [LICENSE](LICENSE) for details.
+No license yet — will be determined before v1.0 release.
