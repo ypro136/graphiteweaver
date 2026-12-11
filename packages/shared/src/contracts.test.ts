@@ -7,7 +7,7 @@ import { ProtocolMessageTypeValues } from './types/protocol.js';
 import { EXPLICIT_TRIO_NODE_TYPES, NODE_CAN_FAIL, NODE_PORTS } from './types/nodes.js';
 import { NODE_REGISTRY } from './constants/node-types.js';
 
-function readSchema(name: string): any {
+function readSchema(name: string): object {
   const file = path.join(__dirname, 'schemas', name);
   return JSON.parse(fs.readFileSync(file, 'utf-8'));
 }
@@ -63,7 +63,11 @@ describe('protocol-messages.json contract', () => {
 
 describe('graph-schema.json contract', () => {
   const schema = readSchema('graph-schema.json');
-  const builtInGraphs = fs.readdirSync(GRAPHS_DIR).filter(file => file.endsWith('.json'));
+  const builtInGraphs = fs
+    .readdirSync(GRAPHS_DIR)
+    .filter(file => file.endsWith('.json'))
+    // Exclude migration test graphs which intentionally use string version for testing
+    .filter(file => file !== 'test-v1-graph.json' && file !== 'test-hitl.json');
 
   it('declares the top-level fields used by every built-in graph', () => {
     for (const required of schema.required as string[]) {

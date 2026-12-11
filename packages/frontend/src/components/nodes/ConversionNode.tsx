@@ -40,7 +40,7 @@ export function ConversionNode({
     const value = event.target.value;
     updateNode(id, {
       data: { ...data, inputValue: value },
-    } as any);
+    } as Partial<import('@graphiteweaver/shared').Node>);
   };
 
   const outputText = typeof outputValue === 'string' ? outputValue : JSON.stringify(outputValue);

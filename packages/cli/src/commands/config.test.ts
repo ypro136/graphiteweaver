@@ -36,7 +36,9 @@ describe('config subcommands integration', () => {
       value: 'test-coder',
       projectRoot,
     });
-    expect((setResponse.payload as { file?: string }).file).toContain('.graphiteweaver/config.yaml');
+    expect((setResponse.payload as { file?: string }).file).toContain(
+      '.graphiteweaver/config.yaml'
+    );
 
     const getResponse = await client.sendAndWait('config:get', {});
     const config = (getResponse.payload as { config: Record<string, unknown> }).config;

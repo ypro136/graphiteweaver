@@ -147,6 +147,31 @@ export class CallCoderTracker {
     this.violations = [];
   }
 
+  /**
+   * Exports call coder tracker state for checkpoint persistence.
+   */
+  export(): string {
+    return JSON.stringify({
+      invocations: this.invocations,
+      currentCall: this.currentCall,
+      currentFiles: this.currentFiles,
+      plannerUnits: this.plannerUnits,
+      violations: this.violations,
+    });
+  }
+
+  /**
+   * Imports call coder tracker state from checkpoint.
+   */
+  import(json: string): void {
+    const data = JSON.parse(json);
+    this.invocations = data.invocations || [];
+    this.currentCall = data.currentCall || null;
+    this.currentFiles = data.currentFiles || [];
+    this.plannerUnits = data.plannerUnits || 0;
+    this.violations = data.violations || [];
+  }
+
   private extractSteps(plan: unknown): PlannerStep[] {
     if (!plan || typeof plan !== 'object') return [];
     const candidate = plan as Record<string, unknown>;

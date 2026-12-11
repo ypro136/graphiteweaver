@@ -192,7 +192,10 @@ export const agentCommand = new Command('agent')
           }
 
           const editor = process.env.EDITOR || process.env.VISUAL || 'vi';
-          const tempFile = path.join(os.tmpdir(), `graphiteweaver-agent-${agentId}-${Date.now()}.json`);
+          const tempFile = path.join(
+            os.tmpdir(),
+            `graphiteweaver-agent-${agentId}-${Date.now()}.json`
+          );
           fs.writeFileSync(tempFile, JSON.stringify(agent, null, 2));
           try {
             const result = spawnSync(editor, [tempFile], { stdio: 'inherit' });

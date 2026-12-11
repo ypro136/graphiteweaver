@@ -967,11 +967,24 @@ class MessageHandler:
             cache_ttl = 3600
         skills = await discover_skills(project_root, cache_ttl=cache_ttl)
         
+        # Map source+scope to combined scope field for protocol
+        def map_scope(source: str, scope: str) -> str:
+            if source == "builtin":
+                return "builtin"
+            elif source == "graphiteweaver":
+                return "global" if scope == "global" else "project"
+            elif source == "claude":
+                return f"claude-{scope}"
+            elif source == "opencode":
+                return f"opencode-{scope}"
+            else:
+                return scope
+        
         skill_list = [
             DiscoveredSkill(
                 name=s["name"],
                 path=s["path"],
-                source=s["source"],
+                scope=map_scope(s["source"], s["scope"]),
                 frontmatter=s["frontmatter"],
                 hasContent=s["hasContent"],
             )
@@ -1140,6 +1153,9 @@ class MessageHandler:
     @staticmethod
     def _builtin_graph_path(graph_id: str) -> Path:
         """Return the path to a bundled graph definition."""
+        # Accept graph_id with or without .json extension
+        if graph_id.endswith(".json"):
+            graph_id = graph_id[:-5]
         return (
             Path(__file__).parent.parent.parent.parent.parent.parent
             / "graphs"

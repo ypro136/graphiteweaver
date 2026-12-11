@@ -1,0 +1,44 @@
+{
+  "id": "test-coder-first",
+  "name": "CODER-FIRST Enforcement Test",
+  "description": "Test graph with planner outputting multiple work units without call_coder to trigger CODER-FIRST violation",
+  "version": 3,
+  "nodes": [
+    {
+      "id": "planner",
+      "type": "planner",
+      "position": { "x": 0, "y": 0 },
+      "config": {
+        "description": "Planner that outputs multiple work units",
+        "decompositionStrategy": "parallel",
+        "maxWorkUnits": 3,
+        "requireCallCoder": true
+      }
+    },
+    {
+      "id": "coder1",
+      "type": "coder",
+      "position": { "x": 200, "y": -100 },
+      "config": { "description": "Coder for work unit 1", "enforceSingleUnit": true }
+    },
+    {
+      "id": "coder2",
+      "type": "coder",
+      "position": { "x": 200, "y": 100 },
+      "config": { "description": "Coder for work unit 2", "enforceSingleUnit": true }
+    }
+  ],
+  "edges": [
+    { "id": "e1", "source": "planner", "sourceHandle": "plan", "target": "coder1", "targetHandle": "plan", "condition": "success" },
+    { "id": "e2", "source": "planner", "sourceHandle": "plan", "target": "coder2", "targetHandle": "plan", "condition": "success" }
+  ],
+  "viewport": { "x": 0, "y": 0, "zoom": 1 },
+  "metadata": {
+    "author": "Harness",
+    "tags": ["test", "coder-first", "acceptance-test"],
+    "entryPoints": ["planner"],
+    "globalConfig": {}
+  },
+  "createdAt": 1700000000000,
+  "updatedAt": 1700000000000
+}

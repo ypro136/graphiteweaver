@@ -30,7 +30,15 @@ Full LangGraph SQLite checkpointing is enabled from Phase 1. Every node executio
 Configuration loads in order: defaults → global (`~/.config/harness/config.yaml`) → project (`{project}/.harness/config.yaml`) → environment (`HARNESS_*`). All values are overridable. Provider registry, role models, budgets, agents, skills, MCP, plugins, sandbox, and CLI settings are declarative. Path resolution supports `~`, `{project}`, `{config_dir}`, and `${VAR}`.
 
 ### X. Skill Discovery & Progressive Disclosure
-Skills are discovered from 7 standard paths (Claude Code, OpenCode, Harness global + project). Frontmatter loads first; full content loads on demand. Caching by mtime with configurable TTL. Auto-invoke metadata and `@skill` mentions expand at graph-build time, not runtime.
+Skills are discovered from 7 standard paths:
+1. **Claude Code** — `~/.claude/skills/`
+2. **OpenCode** — `~/.opencode/skills/`
+3. **Harness Global** — `~/.config/harness/skills/`
+4. **Harness Project** — `{project}/.harness/skills/`
+5. **Project Specs** — `{project}/.specify/skills/`
+6. **Workspace Skills** — `{workspace}/.skills/`
+7. **Built-in Skills** — bundled with Harness distribution
+Frontmatter loads first; full content loads on demand. Caching by mtime with configurable TTL. Auto-invoke metadata and `@skill` mentions expand at graph-build time, not runtime.
 
 ### XI. Monorepo Modularity
 The codebase is a Turborepo with five packages: `shared` (types), `frontend` (React Flow editor), `backend` (Python LangGraph daemon), `cli` (TypeScript CLI), `graph-executor` (TypeScript execution engine). Package boundaries are strict; `shared` has no dependencies on other packages. Build pipeline: `shared` → `graph-executor`/`cli` → `frontend`/`backend`.

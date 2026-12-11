@@ -7,13 +7,15 @@ import * as os from 'os';
 
 export function pidFilePath(): string {
   return (
-    process.env.GRAPHITEWEAVER_PID_FILE || path.join(os.homedir(), '.config', 'harness', 'backend.pid')
+    process.env.GRAPHITEWEAVER_PID_FILE ||
+    path.join(os.homedir(), '.config', 'harness', 'backend.pid')
   );
 }
 
 export function daemonLogPath(): string {
   return (
-    process.env.GRAPHITEWEAVER_DAEMON_LOG || path.join(os.homedir(), '.config', 'harness', 'daemon.log')
+    process.env.GRAPHITEWEAVER_DAEMON_LOG ||
+    path.join(os.homedir(), '.config', 'harness', 'daemon.log')
   );
 }
 

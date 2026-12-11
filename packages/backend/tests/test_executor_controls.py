@@ -27,12 +27,13 @@ permissions:
 @pytest.fixture()
 def project(tmp_path: Path) -> Path:
     (tmp_path / ".harness").mkdir()
+    (tmp_path / ".graphiteweaver").mkdir()
     return tmp_path
 
 
 @pytest.mark.asyncio
 async def test_permission_rules_are_enforced(project: Path) -> None:
-    (project / ".harness" / "config.yaml").write_text(PERMISSION_CONFIG, encoding="utf-8")
+    (project / ".graphiteweaver" / "config.yaml").write_text(PERMISSION_CONFIG, encoding="utf-8")
     executor = GraphExecutor(str(project))
 
     allowed, _ = executor._check_permission("read", "src/main.py")
@@ -67,7 +68,8 @@ async def test_async_approval_resolves_waiting_node(project: Path) -> None:
     assert executor.resolve_approval("run-1", "hitl", {"approved": True}) is True
     decision = await waiter
 
-    assert decision == {"approved": True}
+    # HitlManager validates and normalizes the decision, adding reason field
+    assert decision.get("approved") is True
     # The future is consumed, so a second decision is rejected.
     assert executor.resolve_approval("run-1", "hitl", {"approved": True}) is False
 

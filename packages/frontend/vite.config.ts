@@ -14,11 +14,11 @@ export default defineConfig({
       { find: /^fs$/, replacement: path.resolve(__dirname, 'src/shims/fs.ts') },
       // Subpath aliases must come before the bare package aliases.
       {
-        find: '@graphiteweaver/frontend/services/daemonClient',
+        find: '@harness/frontend/services/daemonClient',
         replacement: path.resolve(__dirname, 'src/services/daemonClient.node.ts'),
       },
       {
-        find: '@graphiteweaver/shared/utils',
+        find: '@harness/shared/utils',
         replacement: path.resolve(__dirname, '../shared/src/utils/index-browser.ts'),
       },
       {
@@ -27,11 +27,11 @@ export default defineConfig({
       },
       {
         find: '@graphiteweaver/graph-executor/engine',
-        replacement: path.resolve(__dirname, '../graph-executor/src/engine/index.ts'),
+        replacement: path.resolve(__dirname, '../graph-executor/src/engine'),
       },
       {
         find: '@graphiteweaver/graph-executor/simulation',
-        replacement: path.resolve(__dirname, '../graph-executor/src/simulation/index.ts'),
+        replacement: path.resolve(__dirname, '../graph-executor/src/simulation'),
       },
       {
         find: '@graphiteweaver/shared',
@@ -39,7 +39,7 @@ export default defineConfig({
       },
       {
         find: '@graphiteweaver/graph-executor',
-        replacement: path.resolve(__dirname, '../graph-executor/src/index.ts'),
+        replacement: path.resolve(__dirname, '../graph-executor/src'),
       },
     ],
   },

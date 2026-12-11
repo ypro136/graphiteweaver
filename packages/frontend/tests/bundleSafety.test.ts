@@ -29,9 +29,9 @@ describe('renderer bundle safety', () => {
     const offenders = sourceFiles(SRC_DIR).filter(file => {
       const text = fs.readFileSync(file, 'utf8');
       return (
-        /from\s+['"]@graphiteweaver\/graph-executor\/engine['"]/.test(text) ||
-        /from\s+['"]@graphiteweaver\/graph-executor['"]/.test(text) ||
-        /import\(\s*['"]@graphiteweaver\/graph-executor\/(engine)?['"]\s*\)/.test(text)
+        /from\s+['"]@harness\/graph-executor\/engine['"]/.test(text) ||
+        /from\s+['"]@harness\/graph-executor['"]/.test(text) ||
+        /import\(\s*['"]@harness\/graph-executor\/(engine)?['"]\s*\)/.test(text)
       );
     });
     expect(offenders).toEqual([]);

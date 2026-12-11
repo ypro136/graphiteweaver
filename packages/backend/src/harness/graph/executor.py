@@ -45,6 +45,7 @@ from .loop_breakers import LoopBreakerConfig, LoopBreakerError, LoopBreakers
 from .schema import GraphDefinition, GraphEdge, GraphNode
 from .state import ExecutionState
 from .subgraph import SubgraphRunner
+from ..hitl_manager import HitlManager, create_hitl_manager_from_config, FallbackAction
 
 
 @dataclass
@@ -97,6 +98,9 @@ class GraphExecutor:
         # Optional sink used to emit messages while a node is executing
         # (notably node:waiting_approval from inside the HITL wrapper).
         self.message_sink: Callable[[ProtocolMessage], Awaitable[dict[str, Any] | None]] | None = None
+
+        # HITL Manager (FR-009, FR-016, FR-011)
+        self._hitl_manager: HitlManager | None = None
         self._hitl_timeout_ms = 300000
         self._hitl_timeout_action = "deny"
         self._hitl_allow_modify = True
@@ -133,6 +137,15 @@ class GraphExecutor:
             self._hitl_timeout_ms = max(1, int(config.hitl.timeout_seconds)) * 1000
             self._hitl_timeout_action = str(config.hitl.timeout_action)
             self._hitl_allow_modify = bool(config.hitl.allow_modify)
+            # Initialize HITL manager with config
+            self._hitl_manager = create_hitl_manager_from_config(
+                {
+                    "timeout_seconds": config.hitl.timeout_seconds,
+                    "timeout_action": config.hitl.timeout_action,
+                    "allow_modify": config.hitl.allow_modify,
+                },
+                message_sink=self.message_sink,
+            )
             self._subgraph_runner = SubgraphRunner(
                 self.project_root, self._max_steps_per_task
             )
@@ -150,6 +163,8 @@ class GraphExecutor:
     ) -> None:
         """Set a callback that emits protocol messages during node execution."""
         self.message_sink = sink
+        if self._hitl_manager is not None:
+            self._hitl_manager.set_message_sink(sink)
 
     # ------------------------------------------------------------------
     # Execution control (pause / resume / stop / step)
@@ -277,24 +292,46 @@ class GraphExecutor:
         return False, "No matching permission rule (default deny)"
 
     # ------------------------------------------------------------------
-    # Async HITL approval coordination (FR-011)
+    # Async HITL approval coordination (FR-011) - delegated to HitlManager
     # ------------------------------------------------------------------
     def request_approval(self, run_id: str, node_id: str) -> asyncio.Future[Any]:
-        """Create (or reuse) a future that resolves when the node is approved."""
-        run_futures = self._approval_futures.setdefault(run_id, {})
-        future = run_futures.get(node_id)
-        if future is None or future.done():
-            future = asyncio.get_running_loop().create_future()
-            run_futures[node_id] = future
-        return future
+        """Create (or reuse) a future that resolves when the node is approved.
+
+        Delegates to HitlManager. This method is kept for backward compatibility
+        with the protocol handler.
+        """
+        if self._hitl_manager is None:
+            # Fallback to legacy behavior if manager not initialized
+            run_futures = self._approval_futures.setdefault(run_id, {})
+            future = run_futures.get(node_id)
+            if future is None or future.done():
+                future = asyncio.get_running_loop().create_future()
+                run_futures[node_id] = future
+            return future
+
+        # Use a minimal request - the actual request with details happens in the node wrapper
+        return self._hitl_manager.request_approval(
+            run_id=run_id,
+            node_id=node_id,
+            operation="awaiting approval",
+            details={},
+        )
 
     def resolve_approval(self, run_id: str, node_id: str, decision: dict[str, Any]) -> bool:
-        """Deliver an approval decision to a waiting node."""
-        future = self._approval_futures.get(run_id, {}).get(node_id)
-        if future is None or future.done():
-            return False
-        future.set_result(decision)
-        return True
+        """Deliver an approval decision to a waiting node.
+
+        Delegates to HitlManager. This method is kept for backward compatibility
+        with the protocol handler.
+        """
+        if self._hitl_manager is None:
+            # Fallback to legacy behavior
+            future = self._approval_futures.get(run_id, {}).get(node_id)
+            if future is None or future.done():
+                return False
+            future.set_result(decision)
+            return True
+
+        return self._hitl_manager.resolve_approval(run_id, node_id, decision)
 
     async def _wait_for_approval(
         self,
@@ -303,14 +340,40 @@ class GraphExecutor:
         timeout_ms: int,
         fallback: dict[str, Any],
     ) -> dict[str, Any]:
-        """Wait for a protocol approval, falling back to the simulated decision."""
-        future = self.request_approval(run_id, node_id)
-        try:
-            return await asyncio.wait_for(future, timeout=max(timeout_ms, 1) / 1000.0)
-        except TimeoutError:
-            return fallback
-        finally:
-            self._approval_futures.get(run_id, {}).pop(node_id, None)
+        """Wait for a protocol approval, falling back to the simulated decision.
+
+        Delegates to HitlManager. For backward compatibility with internal tests,
+        creates a request if one doesn't exist.
+        """
+        if self._hitl_manager is None:
+            # Fallback to legacy behavior
+            future = self.request_approval(run_id, node_id)
+            try:
+                return await asyncio.wait_for(future, timeout=max(timeout_ms, 1) / 1000.0)
+            except TimeoutError:
+                return fallback
+            finally:
+                self._approval_futures.get(run_id, {}).pop(node_id, None)
+
+        # Ensure a request exists in HitlManager (for backward compat with tests)
+        run_approvals = self._hitl_manager._pending_approvals.get(run_id, {})
+        if node_id not in run_approvals or run_approvals[node_id].future.done():
+            self._hitl_manager.request_approval(
+                run_id=run_id,
+                node_id=node_id,
+                operation="awaiting approval",
+                details={},
+                timeout_ms=timeout_ms,
+                timeout_action=self._hitl_timeout_action,
+                approval_fallback=None,
+            )
+
+        return await self._hitl_manager.wait_for_approval(
+            run_id=run_id,
+            node_id=node_id,
+            timeout_ms=timeout_ms,
+            fallback=fallback,
+        )
 
     async def _apply_control(
         self, run_id: str, graph: GraphDefinition
@@ -385,6 +448,24 @@ class GraphExecutor:
         self._loop_breakers.graph_has_verification = any(
             node.type == "verification" for node in graph.nodes
         )
+        
+        # Configure loop breakers with graph's retry policy and loop breaker config (FR-006)
+        global_config = graph.metadata.globalConfig if graph.metadata else {}
+        if global_config:
+            # Retry policy
+            retry_policy = global_config.get("defaultRetryPolicy")
+            if retry_policy:
+                self._loop_breakers.config.max_retries = retry_policy.get("maxAttempts", 3) - 1
+                self._loop_breakers.config.harness_loop_max_retries = retry_policy.get("maxAttempts", 10)
+            
+            # Loop breaker config
+            loop_breaker_config = global_config.get("loopBreakers")
+            if loop_breaker_config:
+                self._loop_breakers.config.max_loop_iterations = loop_breaker_config.get("maxIterations", 10)
+                self._loop_breakers.config.soft_limit = loop_breaker_config.get("softLimit", 3)
+                self._loop_breakers.config.progress_threshold = loop_breaker_config.get("progressThreshold", 0.1)
+                self._loop_breakers.config.progress_metric = loop_breaker_config.get("progressMetric", "outputChange")
+        
         self._parallel_semaphore = asyncio.Semaphore(self._max_parallel_nodes)
         for override_key in [
             candidate for candidate in self._status_overrides if candidate[0] == run_id
@@ -992,6 +1073,10 @@ class GraphExecutor:
             node_class = get_node_class(node.type)
             if node_class:
                 async def node_wrapper(state: ExecutionState, node: GraphNode = node, node_class: Any = node_class) -> ExecutionState:
+                    # Initialize forced call_coder tracking variables
+                    forced_coder_result: SimulationResult | None = None
+                    forced_coder_key: str | None = None
+                    
                     if node.disabled:
                         # Disabled nodes are skipped but still satisfy success
                         # edges so downstream nodes can run (data-model GraphNode).
@@ -1100,8 +1185,10 @@ class GraphExecutor:
                         else:
                             result = await instance.execute(inputs, state)
                         if not timed_out:
-                            subgraph_id = node.subgraphId or (node.config or {}).get(
-                                "subgraphId"
+                            subgraph_id = (
+                                node.subgraphId
+                                or (node.config or {}).get("subgraphId")
+                                or (node.config or {}).get("subgraph")
                             )
                             if subgraph_id:
                                 result = await self._augment_with_subgraph(
@@ -1158,8 +1245,25 @@ class GraphExecutor:
                             for violation in self._call_coder_tracker.validate()["violations"]
                             if violation.startswith("[planner]")
                         ]
+                        # Store planner violations for later forced call_coder injection
+                        forced_coder_result = None
+                        forced_coder_key = None
                         if planner_violations:
-                            raise CallCoderSizingError("; ".join(planner_violations))
+                            forced_coder_key = f"forced_coder_for_{node.id}"
+                            if not state.get(forced_coder_key, False):
+                                # Log the violation
+                                get_logger("harness.executor").error(
+                                    "coder_first.violation_during_planner",
+                                    violations=planner_violations,
+                                )
+                                
+                                # Execute forced call_coder node inline
+                                forced_coder_result = await self._execute_forced_call_coder(
+                                    node.id, planner_violations, state
+                                )
+                            else:
+                                # Already injected forced call_coder for this planner, fail on subsequent violations
+                                raise CallCoderSizingError("; ".join(planner_violations))
 
                     # Also track file operations from other nodes that might write
                     # (Manipulate, BuildRun, etc.) for CODER-FIRST validation
@@ -1198,57 +1302,143 @@ class GraphExecutor:
                     # HITL approval happens inside the wrapper so the node's
                     # final status is part of this step's state update and the
                     # conditional edge router sees it (FR-011).
+                    # Delegates to HitlManager for async futures-based approval queue,
+                    # timeout handling, and fallback actions (FR-009, FR-016).
                     if node.type == "human-in-the-loop":
                         run_id = str(state.get("run_id", ""))
                         node_config = node.config or {}
-                        timeout_ms = int(node_config.get("timeoutMs", self._hitl_timeout_ms))
-                        timeout_action = str(
-                            node_config.get("timeoutAction", self._hitl_timeout_action)
-                        )
+
+                        # Read spec-compliant config (FR-009, FR-016) with legacy fallback
+                        approval_timeout_sec = node_config.get("approvalTimeout")
+                        if approval_timeout_sec is not None:
+                            timeout_ms = int(approval_timeout_sec) * 1000
+                        else:
+                            timeout_ms = int(node_config.get("timeoutMs", self._hitl_timeout_ms))
+
+                        # Check if spec-compliant approvalFallback is explicitly set in node config
+                        has_approval_fallback = "approvalFallback" in node_config
+                        approval_fallback_str = str(node_config.get("approvalFallback", "fail")) if has_approval_fallback else None
+                        timeout_action = str(node_config.get("timeoutAction", self._hitl_timeout_action))
+
+                        # Parse approval_fallback to enum if valid
+                        approval_fallback_enum = None
+                        if approval_fallback_str in ("retry", "skip", "fail"):
+                            approval_fallback_enum = FallbackAction(approval_fallback_str)
+
                         operation = result.output_values.get("operation", "unknown")
                         details = result.output_values.get("details", {})
 
-                        sink_decision = None
-                        if self.message_sink is not None:
-                            sink_decision = await self.message_sink(
-                                create_message(
-                                    ProtocolMessageType.NODE_WAITING_APPROVAL,
-                                    NodeWaitingApprovalPayload(
-                                        runId=run_id,
-                                        nodeId=node.id,
-                                        operation=operation,
-                                        details=details,
-                                        timeoutMs=timeout_ms,
-                                        timeoutAction=timeout_action,
-                                    ),
-                                )
-                            )
-
-                        if timeout_action == "escalate":
-                            # Research R-009: escalate is handled as a deny so
-                            # destructive operations never auto-approve.
-                            get_logger("harness.executor").warning(
-                                "hitl.timeout_escalate",
-                                run_id=str(state.get("run_id", "")),
+                        if self._hitl_manager is not None:
+                            # Use HitlManager for approval coordination
+                            # request_approval registers the request and returns a future (not awaited)
+                            self._hitl_manager.request_approval(
+                                run_id=run_id,
                                 node_id=node.id,
+                                operation=operation,
+                                details=details,
+                                timeout_ms=timeout_ms,
+                                timeout_action=timeout_action,
+                                approval_fallback=approval_fallback_enum,
                             )
-                        fallback = {
-                            "approved": timeout_action == "approve",
-                            "reason": (
-                                "Approval timed out (escalated to deny)"
-                                if timeout_action == "escalate"
-                                else "Approval timed out"
-                            ),
-                            "timedOut": True,
-                        }
-                        if isinstance(sink_decision, dict):
-                            decision = sink_decision
+                            # Wait for the approval decision
+                            fallback_dict = {
+                                "approved": False,
+                                "fallback": approval_fallback_str if has_approval_fallback and approval_fallback_str in ("retry", "skip", "fail") else None,
+                                "reason": f"Approval timed out (fallback: {approval_fallback_str})" if has_approval_fallback else "Approval timed out",
+                                "timedOut": True,
+                            } if has_approval_fallback else {
+                                "approved": timeout_action == "approve",
+                                "reason": (
+                                    "Approval timed out (escalated to deny)"
+                                    if timeout_action == "escalate"
+                                    else "Approval timed out"
+                                ),
+                                "timedOut": True,
+                            }
+                            decision = await self._hitl_manager.wait_for_approval(
+                                run_id=run_id,
+                                node_id=node.id,
+                                timeout_ms=timeout_ms,
+                                fallback=fallback_dict,
+                            )
                         else:
-                            decision = await self._wait_for_approval(
-                                run_id, node.id, timeout_ms, fallback
-                            )
+                            # Fallback to legacy inline logic if HitlManager not initialized
+                            sink_decision = None
+                            if self.message_sink is not None:
+                                sink_decision = await self.message_sink(
+                                    create_message(
+                                        ProtocolMessageType.NODE_WAITING_APPROVAL,
+                                        NodeWaitingApprovalPayload(
+                                            runId=run_id,
+                                            nodeId=node.id,
+                                            operation=operation,
+                                            details=details,
+                                            timeoutMs=timeout_ms,
+                                            timeoutAction=timeout_action,
+                                            approvalFallback=approval_fallback_str if approval_fallback_str in ("retry", "skip", "fail") else None,
+                                        ),
+                                    )
+                                )
 
-                        if not decision.get("approved", False):
+                            if timeout_action == "escalate":
+                                get_logger("harness.executor").warning(
+                                    "hitl.timeout_escalate",
+                                    run_id=str(state.get("run_id", "")),
+                                    node_id=node.id,
+                                )
+
+                            if has_approval_fallback and approval_fallback_str in ("retry", "skip", "fail"):
+                                fallback = {
+                                    "approved": False,
+                                    "fallback": approval_fallback_str,
+                                    "reason": f"Approval timed out (fallback: {approval_fallback_str})",
+                                    "timedOut": True,
+                                }
+                            else:
+                                fallback = {
+                                    "approved": timeout_action == "approve",
+                                    "reason": (
+                                        "Approval timed out (escalated to deny)"
+                                        if timeout_action == "escalate"
+                                        else "Approval timed out"
+                                    ),
+                                    "timedOut": True,
+                                }
+
+                            if isinstance(sink_decision, dict):
+                                decision = sink_decision
+                            else:
+                                decision = await self._wait_for_approval(
+                                    run_id, node.id, timeout_ms, fallback
+                                )
+
+                        # Handle approval decision and fallback actions (FR-009, FR-016)
+                        fallback_action = decision.get("fallback")
+                        if fallback_action in ("retry", "skip", "fail"):
+                            # Spec-compliant fallback behavior
+                            if fallback_action == "retry":
+                                node_status = "retrying"
+                                result = SimulationResult(
+                                    output_values={"decision": decision},
+                                    log_message="human-in-the-loop: timed out (retrying)",
+                                    delay_ms=0,
+                                )
+                            elif fallback_action == "skip":
+                                node_status = "skipped"
+                                result = SimulationResult(
+                                    output_values={"decision": decision},
+                                    log_message="human-in-the-loop: timed out (skipped)",
+                                    delay_ms=0,
+                                )
+                            else:  # "fail"
+                                node_status = "failed"
+                                result = SimulationResult(
+                                    output_values={"decision": decision},
+                                    log_message="human-in-the-loop: timed out (failed)",
+                                    delay_ms=0,
+                                )
+                        elif not decision.get("approved", False):
+                            # Legacy behavior: denied or timed out without fallback
                             node_status = "failed"
                             result = SimulationResult(
                                 output_values={"decision": decision},
@@ -1260,6 +1450,7 @@ class GraphExecutor:
                                 delay_ms=0,
                             )
                         else:
+                            # Approved (or modified and re-executed)
                             modified = decision.get("modified")
                             modified_inputs = decision.get("modifiedInputs")
                             if (
@@ -1299,6 +1490,26 @@ class GraphExecutor:
                     if node.type == "human-in-the-loop":
                         # Clear the pending marker; the decision is final.
                         delta["approval_pending"] = None
+
+                    # Merge forced call_coder outputs if any (CODER-FIRST violation injection)
+                    if node.type == "planner" and forced_coder_result is not None:
+                        forced_outputs = forced_coder_result.output_values
+                        forced_node_id = f"forced-coder-{node.id}"
+                        delta["variables"].update(forced_outputs)
+                        delta["node_outputs"][forced_node_id] = forced_outputs
+                        delta["node_results"][forced_node_id] = {
+                            "output_values": forced_outputs,
+                            "log_message": forced_coder_result.log_message,
+                            "delay_ms": forced_coder_result.delay_ms,
+                            "extra_logs": list(forced_coder_result.extra_logs),
+                        }
+                        delta["completed_nodes"].append(forced_node_id)
+                        delta["node_statuses"][forced_node_id] = "completed"
+                        # Mark that we've injected forced call_coder for this planner
+                        if forced_coder_key:
+                            delta[forced_coder_key] = True
+                        # Clear planner violations since they've been handled by forced injection
+                        self._call_coder_tracker.clear_planner_violations()
 
                     return delta  # type: ignore[return-value]
 
@@ -1399,7 +1610,50 @@ class GraphExecutor:
 
                     # Check edges in priority order: failure > retry > success > always
                     for edge in edges:
-                        if edge.condition == "failure" and node_status == "failed" or edge.condition == "retry" and node_status in ("failed", "retrying") or edge.condition == "success" and node_status in ("completed", "skipped") or edge.condition == "always":
+                        edge_matches = (
+                            (edge.condition == "failure" and node_status == "failed") or
+                            (edge.condition == "retry" and node_status in ("failed", "retrying")) or
+                            (edge.condition == "success" and node_status in ("completed", "skipped")) or
+                            (edge.condition == "always")
+                        )
+                        if edge_matches:
+                            # Check loop breaker limits for loop edges (FR-006, Constitution IV)
+                            if edge.loop:
+                                target_node_id = edge.target
+                                # Get per-edge loop breaker config
+                                edge_loop_breaker = getattr(edge, "loopBreaker", None)
+                                max_iterations = edge_loop_breaker.get("maxIterations") if isinstance(edge_loop_breaker, dict) else None
+                                
+                                # Check loop iteration limit
+                                limit_check = self._loop_breakers.check_loop_iteration_limit(target_node_id, max_iterations)
+                                if not limit_check.get("allowed", True):
+                                    if limit_check.get("halt", False):
+                                        # Hard limit reached - halt execution by raising error
+                                        get_logger("harness.executor").error(
+                                            "loop_breaker.hard_limit",
+                                            target_node=target_node_id,
+                                            iteration=limit_check.get("reason"),
+                                        )
+                                        raise LoopBreakerError(
+                                            "LoopHardLimit",
+                                            f"Loop hard limit reached for '{target_node_id}': {limit_check.get('reason')}"
+                                        )
+                                    else:
+                                        # Soft limit reached - force verification injection
+                                        # For now, we allow the loop to continue but log the forced verification
+                                        # In a full implementation, this would inject a synthetic verification node
+                                        get_logger("harness.executor").warning(
+                                            "loop_breaker.soft_limit",
+                                            target_node=target_node_id,
+                                            iteration=self._loop_breakers.get_loop_iteration_count(target_node_id),
+                                        )
+                                        # Record the loop iteration
+                                        self._loop_breakers.record_loop_iteration(target_node_id)
+                                        # Continue with the loop edge
+                                        return edge.target
+                                else:
+                                    # Record the loop iteration
+                                    self._loop_breakers.record_loop_iteration(target_node_id)
                             return edge.target
 
                     # Default to first success edge or END
@@ -1498,6 +1752,88 @@ class GraphExecutor:
         if node.type == "human-in-the-loop":
             context["_hitl_state"] = {"call_count": 1}
         return cast(SimulationResult, await instance.execute(inputs, context))
+
+    async def _execute_forced_call_coder(
+        self,
+        planner_node_id: str,
+        violations: list[str],
+        state: ExecutionState,
+    ) -> SimulationResult | None:
+        """Execute a forced call_coder node due to CODER-FIRST violation (FR-014, Constitution V)."""
+        forced_node_id = f"forced-coder-{planner_node_id}"
+        get_logger("harness.executor").info(
+            "coder_first.forced_injection",
+            forced_node_id=forced_node_id,
+            planner_node_id=planner_node_id,
+            violations=violations,
+        )
+
+        # Create a synthetic coder node for the forced execution
+        forced_node = GraphNode(
+            id=forced_node_id,
+            type="coder",
+            position={"x": 0, "y": 0},
+            config={
+                "reason": f"Forced call_coder due to planner violation: {'; '.join(violations)}",
+                "enforceSingleUnit": True,
+            },
+            inputValues={},
+        )
+
+        node_class = get_node_class("coder")
+        if node_class is None:
+            return None
+
+        instance = node_class(forced_node)
+        inputs = self._gather_inputs(state, forced_node, None)
+        # Force single-unit execution
+        inputs["_forced_coder"] = True
+        inputs["_single_unit"] = True
+
+        try:
+            # Start call_coder tracking for forced coder (single-unit per call)
+            call_id = f"forced-call-{forced_node_id}-{int(datetime.now().timestamp() * 1000)}"
+            self._call_coder_tracker.start_call(call_id, [])
+            
+            result = await instance.execute(inputs, state)
+            
+            # Track file operations from forced coder for CODER-FIRST
+            if result.output_values.get("files"):
+                files = result.output_values["files"]
+                if isinstance(files, list):
+                    for file_op in files:
+                        if isinstance(file_op, dict):
+                            path = file_op.get("path", "")
+                            operation = file_op.get("operation", "write")
+                            if path:
+                                self._coder_first_enforcer.record_file_write(
+                                    FileOperation(
+                                        path=path,
+                                        operation=operation,
+                                        node_type="coder",
+                                        node_id=forced_node_id,
+                                        timestamp=datetime.now().timestamp()
+                                    )
+                                )
+                                # Track for call_coder single-unit sizing
+                                self._call_coder_tracker.record_file_operation(path)
+                    
+                    # End the forced call_coder call
+                    paths = [
+                        str(entry.get("path"))
+                        for entry in files
+                        if isinstance(entry, dict) and entry.get("path")
+                    ]
+                    self._call_coder_tracker.end_call(paths)
+            
+            return result
+        except Exception as e:
+            get_logger("harness.executor").error(
+                "coder_first.forced_injection_failed",
+                forced_node_id=forced_node_id,
+                error=str(e),
+            )
+            return None
 
     async def _augment_with_subgraph(
         self,

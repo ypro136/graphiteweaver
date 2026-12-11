@@ -149,6 +149,8 @@ export interface NodeWaitingApprovalPayload {
   details: ApprovalDetails;
   timeoutMs: number;
   timeoutAction: 'approve' | 'deny' | 'escalate';
+  // Spec-compliant fallback action (FR-009, FR-016)
+  approvalFallback?: 'retry' | 'skip' | 'fail';
 }
 
 export interface ApprovalDetails {
@@ -240,8 +242,7 @@ export interface ProjectInfo {
 export interface DiscoveredSkill {
   name: string;
   path: string;
-  source: 'claude' | 'opencode' | 'graphiteweaver' | 'config';
-  scope: 'global' | 'project';
+  scope: 'builtin' | 'global' | 'project' | 'claude-global' | 'claude-project' | 'opencode-global' | 'opencode-project';
   frontmatter: Record<string, unknown>;
   hasContent: boolean;
 }
@@ -378,6 +379,7 @@ export const ProtocolMessageTypeValues = {
   LOG_SUBSCRIBE: 'log:subscribe' as ProtocolMessageType,
   LOG_UNSUBSCRIBE: 'log:unsubscribe' as ProtocolMessageType,
   HEALTH_CHECK: 'health:check' as ProtocolMessageType,
+  HEALTH_STATUS: 'health:status' as ProtocolMessageType,
   // Responses/Events
   GRAPH_STARTED: 'graph:started' as ProtocolMessageType,
   GRAPH_COMPLETED: 'graph:completed' as ProtocolMessageType,
@@ -402,7 +404,7 @@ export const ProtocolMessageTypeValues = {
   SKILL_LOADED: 'skill:loaded' as ProtocolMessageType,
   CHECKPOINT_LIST_RESULT: 'checkpoint:list_result' as ProtocolMessageType,
   CHECKPOINT_SHOW_RESULT: 'checkpoint:show_result' as ProtocolMessageType,
-  HEALTH_STATUS: 'health:status' as ProtocolMessageType,
+  HEARTBEAT: 'heartbeat' as ProtocolMessageType,
   ERROR: 'error' as ProtocolMessageType,
 } as const;
 

@@ -286,15 +286,15 @@ export const graphCommand = new Command('graph')
         if (pnpmCheck.error || pnpmCheck.status !== 0 || !desktopRuntimeAvailable()) {
           console.error('Desktop runtime is unavailable (pnpm or Electron is missing).');
           console.error(
-            'Run "pnpm install && pnpm --filter @graphiteweaver/frontend build", then retry; ' +
-              'or use "pnpm --filter @graphiteweaver/frontend dev" for browser-only editing.'
+            'Run "pnpm install && pnpm --filter @harness/frontend build", then retry; ' +
+              'or use "pnpm --filter @harness/frontend dev" for browser-only editing.'
           );
           process.exitCode = 1;
           return;
         }
 
         // Launch the Electron shell (stdio runtime) for this project.
-        const child = spawn(command, ['--filter', '@graphiteweaver/frontend', 'desktop'], {
+        const child = spawn(command, ['--filter', '@harness/frontend', 'desktop'], {
           cwd: REPO_ROOT,
           env: { ...process.env, GRAPHITEWEAVER_PROJECT_ROOT: projectRoot },
           detached: true,

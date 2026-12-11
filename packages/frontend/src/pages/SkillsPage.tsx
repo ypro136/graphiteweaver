@@ -7,15 +7,17 @@ import { useDaemon } from '../hooks/useDaemon';
 import { useProjectStore } from '../stores/projectStore';
 import { useToastStore } from '../stores/toastStore';
 
-const SOURCE_LABELS: Record<string, string> = {
-  global: 'Global Skills',
-  project: 'Project Skills',
-  claude: 'Claude Skills',
-  opencode: 'OpenCode Skills',
-  harness: 'Harness Built-in',
+const SCOPE_LABELS: Record<string, string> = {
+  builtin: 'Built-in Skills',
+  global: 'GraphiteWeaver Global',
+  project: 'GraphiteWeaver Project',
+  'claude-global': 'Claude Global',
+  'claude-project': 'Claude Project',
+  'opencode-global': 'OpenCode Global',
+  'opencode-project': 'OpenCode Project',
 };
 
-const SOURCE_ORDER = ['project', 'global', 'claude', 'opencode', 'harness'];
+const SCOPE_ORDER = ['builtin', 'project', 'global', 'claude-project', 'claude-global', 'opencode-project', 'opencode-global'];
 
 function frontmatterString(skill: DiscoveredSkill, key: string): string | undefined {
   const value = skill.frontmatter[key];
@@ -27,12 +29,12 @@ function frontmatterTags(skill: DiscoveredSkill): string[] {
   return Array.isArray(value) ? value.filter((tag): tag is string => typeof tag === 'string') : [];
 }
 
-function sourceLabel(source: string): string {
-  return SOURCE_LABELS[source] ?? source;
+function scopeLabel(scope: string): string {
+  return SCOPE_LABELS[scope] ?? scope;
 }
 
 interface SkillGroup {
-  source: string;
+  scope: string;
   label: string;
   skills: DiscoveredSkill[];
 }
@@ -64,8 +66,8 @@ export function SkillsPage() {
       setSkills(discovered);
       setExpandedSources(prev => {
         const next: Record<string, boolean> = { ...prev };
-        for (const source of SOURCE_ORDER) {
-          if (next[source] === undefined) next[source] = true;
+        for (const scope of SCOPE_ORDER) {
+          if (next[scope] === undefined) next[scope] = true;
         }
         return next;
       });
@@ -93,22 +95,22 @@ export function SkillsPage() {
       );
     });
 
-    const bySource = new Map<string, DiscoveredSkill[]>();
+    const byScope = new Map<string, DiscoveredSkill[]>();
     for (const skill of filtered) {
-      const bucket = bySource.get(skill.source) ?? [];
+      const bucket = byScope.get(skill.scope) ?? [];
       bucket.push(skill);
-      bySource.set(skill.source, bucket);
+      byScope.set(skill.scope, bucket);
     }
 
-    const orderedSources = [
-      ...SOURCE_ORDER.filter(source => bySource.has(source)),
-      ...[...bySource.keys()].filter(source => !SOURCE_ORDER.includes(source)).sort(),
+    const orderedScopes = [
+      ...SCOPE_ORDER.filter(scope => byScope.has(scope)),
+      ...[...byScope.keys()].filter(scope => !SCOPE_ORDER.includes(scope)).sort(),
     ];
 
-    return orderedSources.map(source => ({
-      source,
-      label: sourceLabel(source),
-      skills: (bySource.get(source) ?? []).slice().sort((a, b) => a.name.localeCompare(b.name)),
+    return orderedScopes.map(scope => ({
+      scope,
+      label: scopeLabel(scope),
+      skills: (byScope.get(scope) ?? []).slice().sort((a, b) => a.name.localeCompare(b.name)),
     }));
   }, [skills, query]);
 
@@ -124,14 +126,14 @@ export function SkillsPage() {
       setLoaded(result);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to load skill';
-      addToast(message, 'error');
+      addToast({ message, type: 'error' });
     } finally {
       setDetailLoading(false);
     }
   };
 
-  const toggleSource = (source: string) => {
-    setExpandedSources(prev => ({ ...prev, [source]: !prev[source] }));
+  const toggleScope = (scope: string) => {
+    setExpandedSources(prev => ({ ...prev, [scope]: !prev[scope] }));
   };
 
   const totalSkills = skills.length;
@@ -193,12 +195,12 @@ export function SkillsPage() {
           ) : (
             <div className="max-h-[70vh] overflow-auto">
               {groups.map(group => {
-                const expanded = expandedSources[group.source] ?? true;
+                const expanded = expandedSources[group.scope] ?? true;
                 return (
-                  <div key={group.source} className="border-b border-border last:border-b-0">
+                  <div key={group.scope} className="border-b border-border last:border-b-0">
                     <button
                       type="button"
-                      onClick={() => toggleSource(group.source)}
+                      onClick={() => toggleScope(group.scope)}
                       className="flex w-full items-center justify-between bg-muted/50 px-3 py-2 text-left hover:bg-muted"
                     >
                       <span className="flex items-center gap-2 text-sm font-medium">
@@ -220,7 +222,7 @@ export function SkillsPage() {
                           const isSelected = selected?.name === skill.name;
                           return (
                             <button
-                              key={`${skill.source}:${skill.path}`}
+                              key={`${skill.scope}:${skill.path}`}
                               type="button"
                               onClick={() => void selectSkill(skill)}
                               className={`w-full rounded-lg px-3 py-2 text-left transition-colors ${
@@ -280,7 +282,7 @@ export function SkillsPage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="font-semibold">{selected.name}</h2>
                   <span className="rounded bg-primary/10 px-2 py-0.5 text-xs text-primary">
-                    {sourceLabel(selected.source)}
+                    {scopeLabel(selected.scope)}
                   </span>
                   {frontmatterString(selected, 'version') && (
                     <span className="text-xs text-muted-foreground">

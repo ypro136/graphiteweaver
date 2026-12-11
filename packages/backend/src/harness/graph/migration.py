@@ -38,12 +38,28 @@ MIGRATIONS: list[VersionMigration] = [
 ]
 
 
+def _parse_version(version: Any) -> int:
+    """Parse version to integer for comparison.
+    Handles both integer versions (1, 2, 3) and semantic versions (1.0.0, 2.0.0, etc.)
+    """
+    if isinstance(version, int):
+        return version
+    if isinstance(version, str):
+        # Extract major version from semantic version
+        parts = version.split('.')
+        try:
+            return int(parts[0])
+        except (ValueError, IndexError):
+            return 1
+    return 1
+
+
 def migrate_graph(graph: dict[str, Any]) -> MigrationResult:
     """Migrates a graph definition to the latest version.
 
     Returns the migrated graph and migration metadata.
     """
-    current_version = graph.get("version", 1)
+    current_version = _parse_version(graph.get("version", 1))
     latest_version = get_latest_version()
 
     if current_version >= latest_version:

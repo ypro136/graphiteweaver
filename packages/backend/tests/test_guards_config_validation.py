@@ -81,7 +81,8 @@ def test_tool_repetition_guard() -> None:
 async def test_executor_fails_with_guard_error(tmp_path: Path) -> None:
     """T644: a tripped guard yields a single deterministic GRAPH_FAILED."""
     (tmp_path / ".harness").mkdir()
-    (tmp_path / ".harness" / "config.yaml").write_text("loopBreakers:\n  max_retries: 0\n")
+    (tmp_path / ".graphiteweaver").mkdir()
+    (tmp_path / ".graphiteweaver" / "config.yaml").write_text("loopBreakers:\n  max_retries: 0\n")
 
     core_flow = Path(__file__).resolve().parents[3] / "graphs" / "core-flow.json"
     graph = GraphDefinition(**json.loads(core_flow.read_text()))
@@ -227,18 +228,21 @@ def _clear_skill_cache():
 
 @pytest.mark.asyncio
 async def test_project_skill_overrides_lower_priority_project_path(tmp_path: Path) -> None:
-    harness_dir = tmp_path / ".harness" / "skills"
-    config_dir = tmp_path / ".config" / "harness" / "skills"
+    """Test that higher-priority project paths override lower-priority ones."""
+    claude_dir = tmp_path / ".claude" / "skills" / "shared-skill"
+    harness_dir = tmp_path / ".harness" / "skills" / "shared-skill"
+    claude_dir.mkdir(parents=True)
     harness_dir.mkdir(parents=True)
-    config_dir.mkdir(parents=True)
-    (harness_dir / "shared-skill.md").write_text(SKILL.format(description="from harness"))
-    (config_dir / "shared-skill.md").write_text(SKILL.format(description="from config"))
+    # project/claude has higher priority than project/graphiteweaver
+    (claude_dir / "SKILL.md").write_text(SKILL.format(description="from claude"))
+    (harness_dir / "SKILL.md").write_text(SKILL.format(description="from harness"))
 
     skills = await discover_skills(str(tmp_path))
     skill = next(item for item in skills if item["name"] == "shared-skill")
 
-    assert skill["source"] == "harness"
-    assert skill["frontmatter"]["description"] == "from harness"
+    # project/claude should win (higher priority)
+    assert skill["source"] == "claude"
+    assert skill["frontmatter"]["description"] == "from claude"
     assert skill["frontmatter"]["autoInvoke"] is True
 
 
@@ -246,9 +250,9 @@ async def test_project_skill_overrides_lower_priority_project_path(tmp_path: Pat
 async def test_skill_cache_invalidates_on_mtime(tmp_path: Path) -> None:
     import os
 
-    skills_dir = tmp_path / ".harness" / "skills"
+    skills_dir = tmp_path / ".harness" / "skills" / "shared-skill"
     skills_dir.mkdir(parents=True)
-    skill_file = skills_dir / "cached-skill.md"
+    skill_file = skills_dir / "SKILL.md"
     skill_file.write_text(SKILL.format(description="first"))
 
     first = await discover_skills(str(tmp_path))

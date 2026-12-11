@@ -65,7 +65,9 @@ describe('project subcommands integration', () => {
     expect(payload.graphId).toBe('planner');
 
     const graphiteweaverDir = path.join(projectPath, '.graphiteweaver');
-    const metadata = JSON.parse(fs.readFileSync(path.join(graphiteweaverDir, 'project.json'), 'utf8'));
+    const metadata = JSON.parse(
+      fs.readFileSync(path.join(graphiteweaverDir, 'project.json'), 'utf8')
+    );
     expect(metadata.defaultGraph).toBe('planner');
 
     const graph = JSON.parse(fs.readFileSync(path.join(graphiteweaverDir, 'graph.json'), 'utf8'));

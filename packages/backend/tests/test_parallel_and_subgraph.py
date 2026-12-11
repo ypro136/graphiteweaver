@@ -38,12 +38,13 @@ def terminals(messages):
 
 
 def write_config(project: Path, body: str) -> None:
-    (project / ".harness" / "config.yaml").write_text(body)
+    (project / ".graphiteweaver" / "config.yaml").write_text(body)
 
 
 @pytest.fixture()
 def project(tmp_path: Path) -> Path:
     (tmp_path / ".harness" / "graphs").mkdir(parents=True)
+    (tmp_path / ".graphiteweaver").mkdir(parents=True)
     return tmp_path
 
 

@@ -5,7 +5,9 @@ import { SettingsPage } from './pages/SettingsPage';
 import { SkillsPage } from './pages/SkillsPage';
 import { CheckpointsPage } from './pages/CheckpointsPage';
 import { ToastContainer } from './components/ui/ToastContainer';
+import { MigrationToastContainer } from './components/dialogs/MigrationToast';
 import { useThemeStore } from './stores/themeStore';
+import { DaemonProvider } from './contexts/DaemonContext';
 import type { ReactNode } from 'react';
 import { Component, useEffect } from 'react';
 
@@ -53,16 +55,19 @@ export function App() {
   return (
     <HashRouter>
       <ErrorBoundary>
-        <div className="h-screen">
-          <Routes>
-            <Route path="/" element={<EditorPage />} />
-            <Route path="/projects" element={<ProjectPage />} />
-            <Route path="/settings" element={<SettingsPage />} />
-            <Route path="/skills" element={<SkillsPage />} />
-            <Route path="/checkpoints" element={<CheckpointsPage />} />
-          </Routes>
-          <ToastContainer />
-        </div>
+        <DaemonProvider>
+          <div className="h-screen">
+            <Routes>
+              <Route path="/" element={<EditorPage />} />
+              <Route path="/projects" element={<ProjectPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="/skills" element={<SkillsPage />} />
+              <Route path="/checkpoints" element={<CheckpointsPage />} />
+            </Routes>
+            <ToastContainer />
+            <MigrationToastContainer />
+          </div>
+        </DaemonProvider>
       </ErrorBoundary>
     </HashRouter>
   );

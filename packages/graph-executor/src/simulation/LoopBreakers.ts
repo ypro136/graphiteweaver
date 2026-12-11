@@ -15,6 +15,8 @@ export interface LoopBreakerConfig {
   maxSuccessWithoutVerify: number;
   requireReadBeforeEdit: boolean;
   antiReadEnabled: boolean;
+  /** Maximum loop iterations before hard halt (FR-006). Default: 10. */
+  maxLoopIterations: number;
 }
 
 export interface LoopBreakerResult {
@@ -54,6 +56,8 @@ export class LoopBreakers {
   private lastVerificationNodeIndex: number = -1;
   /** FR-020: the success guard only applies when the graph has no verification. */
   private graphHasVerification: boolean = false;
+  /** Loop iteration tracking for hard limit (FR-006). */
+  private loopIterationCounts: Map<string, number> = new Map();
 
   constructor(config?: Partial<LoopBreakerConfig>) {
     this.config = {
@@ -67,6 +71,7 @@ export class LoopBreakers {
       maxSuccessWithoutVerify: config?.maxSuccessWithoutVerify ?? 5,
       requireReadBeforeEdit: config?.requireReadBeforeEdit ?? true,
       antiReadEnabled: config?.antiReadEnabled ?? true,
+      maxLoopIterations: config?.maxLoopIterations ?? 10,
     };
   }
 
@@ -325,6 +330,53 @@ export class LoopBreakers {
   }
 
   /**
+   * Records a loop iteration for a target node.
+   */
+  recordLoopIteration(targetNodeId: string): number {
+    const current = this.loopIterationCounts.get(targetNodeId) || 0;
+    const newCount = current + 1;
+    this.loopIterationCounts.set(targetNodeId, newCount);
+    return newCount;
+  }
+
+  /**
+   * Checks if loop iteration has exceeded the hard limit (FR-006).
+   * Returns a result indicating halt if maxLoopIterations is reached.
+   * Accepts optional per-edge maxIterations override.
+   */
+  checkLoopIterationLimit(targetNodeId: string, maxIterations?: number): LoopBreakerResult {
+    const count = this.loopIterationCounts.get(targetNodeId) || 0;
+    const limit = maxIterations ?? this.config.maxLoopIterations;
+    if (count >= limit) {
+      return {
+        allowed: false,
+        reason: `Loop iteration limit reached for node ${targetNodeId}: ${count}/${limit}`,
+        forcedNodeType: 'verification',
+        forcedNodeConfig: {
+          reason: `Hard halt: Loop iteration limit (${limit}) reached`,
+          checkType: 'loop_hard_limit',
+          halt: true,
+        },
+      };
+    }
+    return { allowed: true };
+  }
+
+  /**
+   * Gets current loop iteration count for a node.
+   */
+  getLoopIterationCount(targetNodeId: string): number {
+    return this.loopIterationCounts.get(targetNodeId) || 0;
+  }
+
+  /**
+   * Resets loop iteration count for a node (e.g., on successful exit from loop).
+   */
+  resetLoopIteration(targetNodeId: string): void {
+    this.loopIterationCounts.delete(targetNodeId);
+  }
+
+  /**
    * Gets current statistics for debugging/monitoring.
    */
   getStats(): {
@@ -333,6 +385,7 @@ export class LoopBreakers {
     nodeExecutionHistoryLength: number;
     successfulExecutionsSinceVerify: number;
     fileReadHistoryLength: number;
+    loopIterationCounts: Record<string, number>;
   } {
     return {
       retryCounts: Object.fromEntries(this.retryCounts),
@@ -340,6 +393,7 @@ export class LoopBreakers {
       nodeExecutionHistoryLength: this.nodeExecutionHistory.length,
       successfulExecutionsSinceVerify: this.successfulExecutionsSinceVerify,
       fileReadHistoryLength: this.fileReadHistory.length,
+      loopIterationCounts: Object.fromEntries(this.loopIterationCounts),
     };
   }
 
@@ -353,6 +407,7 @@ export class LoopBreakers {
     this.fileReadHistory = [];
     this.successfulExecutionsSinceVerify = 0;
     this.lastVerificationNodeIndex = -1;
+    this.loopIterationCounts.clear();
   }
 
   private hashArgs(args: unknown): string {
@@ -367,5 +422,40 @@ export class LoopBreakers {
       hash |= 0;
     }
     return hash.toString(16);
+  }
+
+  /**
+   * Exports loop breaker state for checkpoint persistence.
+   */
+  export(): string {
+    return JSON.stringify({
+      retryCounts: Object.fromEntries(this.retryCounts),
+      toolCallHistory: this.toolCallHistory,
+      nodeExecutionHistory: this.nodeExecutionHistory,
+      fileReadHistory: this.fileReadHistory,
+      successfulExecutionsSinceVerify: this.successfulExecutionsSinceVerify,
+      lastVerificationNodeIndex: this.lastVerificationNodeIndex,
+      graphHasVerification: this.graphHasVerification,
+      loopIterationCounts: Object.fromEntries(this.loopIterationCounts),
+      config: this.config,
+    });
+  }
+
+  /**
+   * Imports loop breaker state from checkpoint.
+   */
+  import(json: string): void {
+    const data = JSON.parse(json);
+    this.retryCounts = new Map(Object.entries(data.retryCounts || {}));
+    this.toolCallHistory = data.toolCallHistory || [];
+    this.nodeExecutionHistory = data.nodeExecutionHistory || [];
+    this.fileReadHistory = data.fileReadHistory || [];
+    this.successfulExecutionsSinceVerify = data.successfulExecutionsSinceVerify || 0;
+    this.lastVerificationNodeIndex = data.lastVerificationNodeIndex || -1;
+    this.graphHasVerification = data.graphHasVerification || false;
+    this.loopIterationCounts = new Map(Object.entries(data.loopIterationCounts || {}));
+    if (data.config) {
+      this.config = { ...this.config, ...data.config };
+    }
   }
 }

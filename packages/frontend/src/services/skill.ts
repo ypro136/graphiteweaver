@@ -1,20 +1,12 @@
 import type { DiscoveredSkill } from '@graphiteweaver/shared';
 
-export interface SkillInfo {
-  name: string;
-  path: string;
-  source: 'global' | 'project' | 'claude' | 'opencode' | 'harness';
-  frontmatter: Record<string, unknown>;
-  hasContent: boolean;
-}
-
 export const skillService = {
-  async list(_projectPath?: string): Promise<SkillInfo[]> {
+  async list(_projectPath?: string): Promise<DiscoveredSkill[]> {
     // In a real implementation, this would call the daemon
     return [];
   },
 
-  async discover(_projectPath?: string): Promise<SkillInfo[]> {
+  async discover(_projectPath?: string): Promise<DiscoveredSkill[]> {
     // In a real implementation, this would call the daemon
     return [];
   },

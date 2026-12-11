@@ -207,6 +207,7 @@ class NodeWaitingApprovalPayload(BaseModel):
     details: dict[str, Any]
     timeoutMs: int
     timeoutAction: str
+    approvalFallback: str | None = None  # "retry", "skip", "fail" (FR-009, FR-016)
 
 
 class NodeRetryingPayload(BaseModel):
@@ -248,7 +249,7 @@ class ProjectInfo(BaseModel):
 class DiscoveredSkill(BaseModel):
     name: str
     path: str
-    source: str
+    scope: str  # Combined: "builtin", "global", "project", "claude-global", "claude-project", "opencode-global", "opencode-project"
     frontmatter: dict[str, Any]
     hasContent: bool
 

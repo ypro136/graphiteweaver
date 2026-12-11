@@ -26,7 +26,11 @@ import { BudgetEnforcer } from '../simulation/BudgetEnforcer.js';
 import { HistoryFolder } from '../simulation/HistoryFolder.js';
 import { CoderFirstEnforcer } from '../simulation/CoderFirstEnforcer.js';
 import { CallCoderTracker } from '../simulation/CallCoderTracker.js';
-import { PermissionGate } from '../simulation/PermissionGate.js';
+import {
+  PermissionGate,
+  exportPermissionGate,
+  importPermissionGate,
+} from '../simulation/PermissionGate.js';
 
 interface ExecutionControl {
   paused: boolean;
@@ -156,6 +160,25 @@ export class GraphExecutor {
 
     yield this.createGraphStartedMessage(graph, plan, context);
 
+    // Configure loop breakers with graph's retry policy if specified
+    const globalConfig = graph.metadata?.globalConfig as Record<string, unknown> | undefined;
+    if (globalConfig?.defaultRetryPolicy) {
+      const rp = globalConfig.defaultRetryPolicy as {
+        maxAttempts?: number;
+        baseDelayMs?: number;
+        maxDelayMs?: number;
+        backoffMultiplier?: number;
+      };
+      this.loopBreakers = new LoopBreakers({
+        retryPolicy: {
+          maxAttempts: rp.maxAttempts ?? 3,
+          baseDelayMs: rp.baseDelayMs ?? 1000,
+          maxDelayMs: rp.maxDelayMs ?? 30000,
+          backoffMultiplier: rp.backoffMultiplier ?? 2,
+        },
+      });
+    }
+
     // Reset CODER-FIRST enforcer for new execution
     this.coderFirstEnforcer.reset();
     this.callCoderTracker.reset();
@@ -252,6 +275,10 @@ export class GraphExecutor {
                 ...context,
                 variables: { ...context.variables },
                 history: this.historyFolder.export(),
+                budgetEnforcer: this.budgetEnforcer.export(),
+                loopBreakers: this.loopBreakers.export(),
+                callCoderTracker: this.callCoderTracker.export(),
+                permissionGate: exportPermissionGate(this.permissionGate),
               },
               graph.id
             );
@@ -321,8 +348,12 @@ export class GraphExecutor {
               {
                 ...context,
                 variables: { ...context.variables },
-                // Persist the history folder so a resumed run can rebuild context.
+                // Persist full execution state for resume (FR-003, FR-013, Constitution VIII)
                 history: this.historyFolder.export(),
+                budgetEnforcer: this.budgetEnforcer.export(),
+                loopBreakers: this.loopBreakers.export(),
+                callCoderTracker: this.callCoderTracker.export(),
+                permissionGate: exportPermissionGate(this.permissionGate),
               },
               graph.id
             );
@@ -357,7 +388,16 @@ export class GraphExecutor {
             );
 
             // Emit fan-out element events for reporting (after array-fanout block so elementEvents is populated)
-            const elementEvents = (result as SimulationResult & { elementEvents?: Array<{ nodeId: string; nodeType: string; message: string; outputValues: Record<string, unknown> }> }).elementEvents;
+            const elementEvents = (
+              result as SimulationResult & {
+                elementEvents?: Array<{
+                  nodeId: string;
+                  nodeType: string;
+                  message: string;
+                  outputValues: Record<string, unknown>;
+                }>;
+              }
+            ).elementEvents;
             if (elementEvents && elementEvents.length > 0) {
               for (const evt of elementEvents) {
                 yield this.createExecutionLogMessage({
@@ -521,6 +561,10 @@ export class GraphExecutor {
           ...context,
           variables: { ...context.variables },
           history: this.historyFolder.export(),
+          budgetEnforcer: this.budgetEnforcer.export(),
+          loopBreakers: this.loopBreakers.export(),
+          callCoderTracker: this.callCoderTracker.export(),
+          permissionGate: exportPermissionGate(this.permissionGate),
         },
         graph.id
       );
@@ -606,6 +650,42 @@ export class GraphExecutor {
   ): AsyncIterable<ProtocolMessage> {
     // Use the default checkpoint manager
     yield* this.executeWithCheckpointManager(graph, context, this.checkpointManager);
+  }
+
+  /**
+   * Restores execution state from a loaded checkpoint.
+   * This method should be called before resuming execution from a checkpoint.
+   */
+  restoreFromCheckpoint(checkpointState: unknown): void {
+    if (!checkpointState || typeof checkpointState !== 'object') {
+      return;
+    }
+    const state = checkpointState as Record<string, unknown>;
+
+    // Restore history folder
+    if (state.history && typeof state.history === 'string') {
+      this.historyFolder.import(state.history);
+    }
+
+    // Restore budget enforcer
+    if (state.budgetEnforcer && typeof state.budgetEnforcer === 'string') {
+      this.budgetEnforcer.import(state.budgetEnforcer);
+    }
+
+    // Restore loop breakers
+    if (state.loopBreakers && typeof state.loopBreakers === 'string') {
+      this.loopBreakers.import(state.loopBreakers);
+    }
+
+    // Restore call coder tracker
+    if (state.callCoderTracker && typeof state.callCoderTracker === 'string') {
+      this.callCoderTracker.import(state.callCoderTracker);
+    }
+
+    // Restore permission gate
+    if (state.permissionGate && typeof state.permissionGate === 'string') {
+      importPermissionGate(this.permissionGate, state.permissionGate);
+    }
   }
 
   /**
@@ -815,9 +895,15 @@ export class GraphExecutor {
           }
 
           const elementCheckpoints: string[] = [];
-          const elementEvents: Array<{ nodeId: string; nodeType: string; message: string; outputValues: Record<string, unknown> }> = [];
+          const elementEvents: Array<{
+            nodeId: string;
+            nodeType: string;
+            message: string;
+            outputValues: Record<string, unknown>;
+          }> = [];
           const fanoutConfig = node.config as Record<string, unknown> | undefined;
-          const baseSeed = typeof fanoutConfig?.baseSeed === 'number' ? fanoutConfig.baseSeed : undefined;
+          const baseSeed =
+            typeof fanoutConfig?.baseSeed === 'number' ? fanoutConfig.baseSeed : undefined;
           const aggregate = await new FanoutExpander().expand(graph, node.id, items, undefined, {
             completedElements: resumeElements,
             // FR-074: capture the frozen outer scope before expansion.
@@ -889,9 +975,14 @@ export class GraphExecutor {
             ),
           ];
           // Store element events for later emission
-          (result as SimulationResult & { elementCheckpoints?: string[]; elementEvents?: typeof elementEvents }).elementCheckpoints =
-            elementCheckpoints;
-          (result as SimulationResult & { elementEvents?: typeof elementEvents }).elementEvents = elementEvents;
+          (
+            result as SimulationResult & {
+              elementCheckpoints?: string[];
+              elementEvents?: typeof elementEvents;
+            }
+          ).elementCheckpoints = elementCheckpoints;
+          (result as SimulationResult & { elementEvents?: typeof elementEvents }).elementEvents =
+            elementEvents;
         }
 
         // Execute a referenced subgraph with input/output mapping, isolated
@@ -949,6 +1040,43 @@ export class GraphExecutor {
         // Planner decomposition must be single-unit-sized (FR-019).
         if (node.type === 'planner' && result.outputValues.plan) {
           this.callCoderTracker.recordPlannerDecomposition(result.outputValues.plan);
+
+          // Check for CODER-FIRST violation: planner step targets > 1 file
+          // If violation, inject forced call_coder node (max 1 per transition, FR-014)
+          const callCoderStats = this.callCoderTracker.getStats();
+          if (callCoderStats.violations.length > 0) {
+            const plannerViolations = callCoderStats.violations.filter(v =>
+              v.startsWith('[planner]')
+            );
+            if (plannerViolations.length > 0) {
+              // Check if we've already injected a forced call_coder in this transition
+              const lastForcedCallCoder = (context as any).lastForcedCallCoderNodeId;
+              if (!lastForcedCallCoder || lastForcedCallCoder !== nodeId) {
+                // Log the violation
+                console.error(
+                  '[CoderFirstEnforcer] CODER-FIRST violation during planner decomposition:',
+                  plannerViolations
+                );
+
+                // Inject forced call_coder node (max 1 per transition)
+                (context as any).lastForcedCallCoderNodeId = nodeId;
+
+                return {
+                  nodeId,
+                  status: 'completed' as NodeStatus,
+                  outputValues: result.outputValues,
+                  logMessage: result.logMessage,
+                  extraLogMessages: result.extraLogMessages,
+                  forcedNodeType: 'coder',
+                  forcedNodeConfig: {
+                    reason: `Forced call_coder due to planner violation: ${plannerViolations.join('; ')}`,
+                    singleUnit: true,
+                  },
+                  elementCheckpoints: [],
+                };
+              }
+            }
+          }
         }
 
         // Real-time CODER-FIRST validation during execution (per Constitution V)
@@ -1013,8 +1141,16 @@ export class GraphExecutor {
             forcedNodeConfig: loopBreakerCheck.forcedNodeConfig,
             elementCheckpoints: (result as SimulationResult & { elementCheckpoints?: string[] })
               .elementCheckpoints,
-            elementEvents: (result as SimulationResult & { elementEvents?: Array<{ nodeId: string; nodeType: string; message: string; outputValues: Record<string, unknown> }> })
-              .elementEvents,
+            elementEvents: (
+              result as SimulationResult & {
+                elementEvents?: Array<{
+                  nodeId: string;
+                  nodeType: string;
+                  message: string;
+                  outputValues: Record<string, unknown>;
+                }>;
+              }
+            ).elementEvents,
           };
         }
 
@@ -1026,8 +1162,16 @@ export class GraphExecutor {
           extraLogMessages: result.extraLogMessages,
           elementCheckpoints: (result as SimulationResult & { elementCheckpoints?: string[] })
             .elementCheckpoints,
-          elementEvents: (result as SimulationResult & { elementEvents?: Array<{ nodeId: string; nodeType: string; message: string; outputValues: Record<string, unknown> }> })
-            .elementEvents,
+          elementEvents: (
+            result as SimulationResult & {
+              elementEvents?: Array<{
+                nodeId: string;
+                nodeType: string;
+                message: string;
+                outputValues: Record<string, unknown>;
+              }>;
+            }
+          ).elementEvents,
         };
       } catch (error) {
         // Record failed execution
@@ -1065,7 +1209,6 @@ export class GraphExecutor {
       traversals = new Map<string, number>();
       this.loopTraversals.set(context.runId, traversals);
     }
-    const maxTraversals = this.loopBreakers.getMaxLoopTraversals();
     const visited = new Set<string>();
 
     while (frontier.length > 0) {
@@ -1078,6 +1221,11 @@ export class GraphExecutor {
         const targetId = edge.target;
         const count = traversals.get(targetId) ?? 0;
         const nodeType = graph.nodes.find(node => node.id === targetId)?.type ?? 'unknown';
+
+        // Use per-edge loopBreaker config for traversal cap, fall back to retry-based limit
+        const edgeLoopBreaker = (edge as any).loopBreaker;
+        const maxTraversals = this.loopBreakers.getMaxLoopTraversals();
+
         if (count >= maxTraversals) {
           yield this.createExecutionLogMessage({
             timestamp: Date.now(),
@@ -1101,8 +1249,30 @@ export class GraphExecutor {
           continue;
         }
 
+        // Check loop breaker hard limit (FR-006, Constitution IV)
+        // Use per-edge loopBreaker config if available, otherwise fall back to global config
+        const maxIterations = edgeLoopBreaker?.maxIterations;
+        const loopLimitCheck = this.loopBreakers.checkLoopIterationLimit(targetId, maxIterations);
+        if (!loopLimitCheck.allowed && loopLimitCheck.forcedNodeConfig?.halt) {
+          yield this.createExecutionLogMessage({
+            timestamp: Date.now(),
+            nodeId: targetId,
+            nodeType,
+            message: `Loop breaker HARD LIMIT: '${targetId}' reached max loop iterations (${this.loopBreakers.getLoopIterationCount(targetId)}/${maxIterations ?? (this.loopBreakers as any).config?.maxLoopIterations ?? 10}); execution halted`,
+            level: 'error',
+            metadata: { loopBreaker: true, hardLimit: true },
+          });
+          // Halt execution by yielding graph:failed message and returning
+          yield this.createGraphFailedMessage(targetId, new Error(loopLimitCheck.reason), context);
+          return;
+        }
+
+        // Record loop iteration for tracking
+        this.loopBreakers.recordLoopIteration(targetId);
+
         traversals.set(targetId, count + 1);
-        this.loopBreakers.incrementRetry(targetId);
+        // Don't increment retry for loop traversals - they are not retries
+        // this.loopBreakers.incrementRetry(targetId);
         const visitKey = `${targetId}#${count + 1}`;
         if (visited.has(visitKey)) continue;
         visited.add(visitKey);
@@ -1245,9 +1415,7 @@ export class GraphExecutor {
 
         case 'lastMessage':
           // Only the last execution log message
-          const lastLog = executionLog
-            .filter(e => e.nodeId === edge.source)
-            .pop();
+          const lastLog = executionLog.filter(e => e.nodeId === edge.source).pop();
           if (lastLog) {
             contextToPass.lastMessage = lastLog.message;
             contextToPass.lastLogTimestamp = lastLog.timestamp;
@@ -1280,9 +1448,7 @@ export class GraphExecutor {
 
       // Include last message if requested
       if (includeLastMessage) {
-        const lastLog = executionLog
-          .filter(e => e.nodeId === edge.source)
-          .pop();
+        const lastLog = executionLog.filter(e => e.nodeId === edge.source).pop();
         if (lastLog) {
           inputs.__lastMessage = lastLog.message;
           inputs.__lastLogTimestamp = lastLog.timestamp;

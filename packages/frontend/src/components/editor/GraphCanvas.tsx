@@ -215,7 +215,7 @@ export function GraphCanvas({ onNodesChange, onEdgesChange, onConnect }: GraphCa
   const handleReconnect = useCallback(
     (oldEdge: Edge, connection: Connection) => {
       if (runActive) {
-        addToast('Reconnection is disabled while a run is active', 'warning');
+        addToast({ message: 'Reconnection is disabled while a run is active', type: 'warning' });
         return;
       }
       useGraphStore.getState().reconnectEdge(oldEdge.id, {
@@ -233,7 +233,7 @@ export function GraphCanvas({ onNodesChange, onEdgesChange, onConnect }: GraphCa
   const handleConnect = useCallback(
     (connection: Connection) => {
       if (runActive) {
-        addToast('Connections cannot be created while a run is active', 'warning');
+        addToast({ message: 'Connections cannot be created while a run is active', type: 'warning' });
         return;
       }
       onConnect?.(connection);
@@ -328,7 +328,7 @@ export function GraphCanvas({ onNodesChange, onEdgesChange, onConnect }: GraphCa
         if (hasSelection) {
           event.preventDefault();
           if (runActive) {
-            addToast('Delete is disabled while a run is active', 'warning');
+            addToast({ message: 'Delete is disabled while a run is active', type: 'warning' });
           } else {
             state.deleteSelection();
           }
@@ -358,7 +358,7 @@ export function GraphCanvas({ onNodesChange, onEdgesChange, onConnect }: GraphCa
         event.preventDefault();
         if (fragment) {
           if (runActive) {
-            addToast('Paste is disabled while a run is active', 'warning');
+            addToast({ message: 'Paste is disabled while a run is active', type: 'warning' });
           } else {
             useGraphStore.getState().pasteFragment(fragment);
           }
@@ -369,7 +369,7 @@ export function GraphCanvas({ onNodesChange, onEdgesChange, onConnect }: GraphCa
       if (modKey && event.key === 'd') {
         event.preventDefault();
         if (runActive) {
-          addToast('Duplicate is disabled while a run is active', 'warning');
+          addToast({ message: 'Duplicate is disabled while a run is active', type: 'warning' });
         } else {
           useGraphStore.getState().duplicateSelection();
         }

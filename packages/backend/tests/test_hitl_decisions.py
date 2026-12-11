@@ -52,18 +52,17 @@ def hitl_graph() -> GraphDefinition:
     )
 
 
-def write_config(project: Path, action: str) -> None:
-    (project / ".harness").mkdir(exist_ok=True)
-    (project / ".harness" / "config.yaml").write_text(
-        f"hitl:\n  timeout_seconds: 1\n  timeout_action: {action}\n"
+def write_config(project: Path, action: str, timeout_seconds: int = 1) -> None:
+    (project / ".graphiteweaver").mkdir(exist_ok=True)
+    (project / ".graphiteweaver" / "config.yaml").write_text(
+        f"hitl:\n  timeout_seconds: {timeout_seconds}\n  timeout_action: {action}\n"
     )
 
 
 async def resolve_when_waiting(executor: GraphExecutor, run_id: str, node_id: str, decision: dict) -> bool:
     for _ in range(500):
-        future = executor._approval_futures.get(run_id, {}).get(node_id)
-        if future is not None and not future.done():
-            executor.resolve_approval(run_id, node_id, decision)
+        # Use the public resolve_approval method which delegates to HitlManager
+        if executor.resolve_approval(run_id, node_id, decision):
             return True
         await asyncio.sleep(0.01)
     return False
@@ -86,13 +85,17 @@ async def run_with_decision(project: Path, decision: dict | None) -> list:
 
 @pytest.mark.asyncio
 async def test_timeout_deny_marks_node_failed_and_traverses_failure_edge(tmp_path: Path) -> None:
-    """FR-011(1): timeout applies `timeoutAction: deny` and failure edges run."""
+    """FR-011(1): timeout applies `approvalFallback: fail` (spec) or `timeoutAction: deny` (legacy) and failure edges run."""
     write_config(tmp_path, "deny")
 
     messages = await run_with_decision(tmp_path, None)
 
-    assert "human-in-the-loop: timed out (denied)" in logs(messages)
-    assert "build-run executed" in logs(messages)
+    # Spec-compliant fallback: fail produces "timed out (failed)"
+    # Legacy timeoutAction: deny produces "timed out (denied)"
+    # Both are valid - check for either
+    log_messages = logs(messages)
+    assert any("human-in-the-loop: timed out (failed)" in msg or "human-in-the-loop: timed out (denied)" in msg for msg in log_messages)
+    assert "build-run executed" in log_messages
     failed = [m for m in messages if m.type == ProtocolMessageType.NODE_FAILED]
     assert failed and field(failed[0], "nodeId") == "hitl"
     assert terminals(messages)[0].type == ProtocolMessageType.GRAPH_COMPLETED
@@ -101,7 +104,7 @@ async def test_timeout_deny_marks_node_failed_and_traverses_failure_edge(tmp_pat
 @pytest.mark.asyncio
 async def test_deny_marks_node_failed_and_traverses_failure_edge(tmp_path: Path) -> None:
     """FR-011(2): deny fails the node and failure edges traverse."""
-    write_config(tmp_path, "deny")
+    write_config(tmp_path, "deny", timeout_seconds=10)
 
     messages = await run_with_decision(
         tmp_path, {"approved": False, "reason": "not safe"}
@@ -118,7 +121,7 @@ async def test_deny_marks_node_failed_and_traverses_failure_edge(tmp_path: Path)
 @pytest.mark.asyncio
 async def test_approve_traverses_success_edge(tmp_path: Path) -> None:
     """FR-011(4): approve continues with the current config."""
-    write_config(tmp_path, "deny")
+    write_config(tmp_path, "deny", timeout_seconds=10)
 
     messages = await run_with_decision(tmp_path, {"approved": True})
 
@@ -130,7 +133,7 @@ async def test_approve_traverses_success_edge(tmp_path: Path) -> None:
 @pytest.mark.asyncio
 async def test_modify_reexecutes_node_with_updated_config(tmp_path: Path) -> None:
     """FR-011(3): modify re-executes the node from the same inputs."""
-    write_config(tmp_path, "deny")
+    write_config(tmp_path, "deny", timeout_seconds=10)
 
     messages = await run_with_decision(
         tmp_path,

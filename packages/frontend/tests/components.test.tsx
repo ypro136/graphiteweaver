@@ -29,22 +29,6 @@ describe('frontend components (SC-003, T657)', () => {
     );
   });
 
-  it('renders BaseNode with its label and status', () => {
-    const html = renderToStaticMarkup(
-      <ReactFlowProvider>
-        <BaseNode
-          id="reasoner-1"
-          type="reasoner"
-          data={{ label: 'Reasoner', status: 'running' }}
-        />
-      </ReactFlowProvider>
-    );
-
-    expect(html).toContain('Reasoner');
-    expect(html).toContain('running');
-    expect(html).toContain('animate-pulse');
-  });
-
   it('renders port-specific input/output handles from NODE_PORTS (FR-017, T742)', () => {
     const html = renderToStaticMarkup(
       <ReactFlowProvider>
@@ -69,7 +53,7 @@ describe('frontend components (SC-003, T657)', () => {
   });
 
   it('renders a component that subscribes to the graph store hook', () => {
-    useGraphStore.setState({ nodes: [] });
+    useGraphStore.setState({ nodes: [], edges: [], history: [{ nodes: [], edges: [] }], historyIndex: 0, selectedNodeId: null, selectedEdgeId: null });
     const html = renderToStaticMarkup(<HookProbe />);
     expect(html).toContain('0');
   });
@@ -97,5 +81,61 @@ describe('frontend components (SC-003, T657)', () => {
     expect(html).toContain('failure');
     expect(html).toContain('✗');
     expect(html).toContain('stroke-dasharray');
+  });
+});
+
+// @vitest-environment jsdom
+import { describe, it, expect } from 'vitest';
+import { render } from '@testing-library/react';
+import { ReactFlowProvider } from '@xyflow/react';
+import { BaseNode } from '../src/components/nodes/BaseNode';
+import { useGraphStore } from '../src/stores/graphStore';
+import { useExecutionStore } from '../src/stores/executionStore';
+
+// This test must run in isolation due to ReactFlow/zustand state persistence
+describe('frontend components - jsdom (SC-003, T657)', () => {
+  it('renders BaseNode with its label and status', () => {
+    // Set up graph store with node data so useNodeExecutionHighlight can read the status
+    useGraphStore.setState({
+      nodes: [
+        {
+          id: 'reasoner-1',
+          type: 'reasoner',
+          position: { x: 0, y: 0 },
+          data: { label: 'Reasoner', status: 'running' },
+        },
+      ],
+      edges: [],
+      history: [{ nodes: [], edges: [] }],
+      historyIndex: 0,
+      selectedNodeId: null,
+      selectedEdgeId: null,
+      viewport: { x: 0, y: 0, zoom: 1 },
+    });
+
+    // Set up execution store so the node is recognized as currently running
+    useExecutionStore.setState({
+      status: 'running',
+      currentNodeId: 'reasoner-1',
+      runId: 'test-run',
+      logEntries: [],
+      checkpoints: [],
+      approvalPending: null,
+    });
+
+    const { container } = render(
+      <ReactFlowProvider>
+        <BaseNode
+          id="reasoner-1"
+          type="reasoner"
+          data={{ label: 'Reasoner', status: 'running' }}
+        />
+      </ReactFlowProvider>
+    );
+
+    expect(container.textContent).toContain('Reasoner');
+    expect(container.textContent).toContain('running');
+    // The running status should have the blue pulse animation
+    expect(container.innerHTML).toContain('animate-pulse-blue');
   });
 });

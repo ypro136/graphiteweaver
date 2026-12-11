@@ -88,12 +88,6 @@ export function resetSimulatorState(context?: ExecutionContext): void {
 }
 
 /**
- * FR-051: the disabled converters keep their implementations behind this flag
- * so they can be re-enabled later.
- */
-export const DISABLED_NODE_IMPLEMENTATIONS_ENABLED = false;
-
-/**
  * Deterministic Phase 1 verification selection (FR-070): selects exactly one
  * option. When a correct option is configured, odd calls select an incorrect
  * option and even calls select the correct one, mirroring the historical
@@ -343,11 +337,26 @@ const ENABLED_SIMULATORS: Array<[NodeType, NodeSimulator]> = [
   ],
   [
     'planner',
-    (inputs: Record<string, unknown>, _config: NodeConfig): SimulationResult => ({
-      outputValues: { plan: { steps: ['Step 1', 'Step 2', 'Step 3'], task: inputs.task } },
-      logMessage: PLANNER_LOG,
-      delayMs: 150,
-    }),
+    (inputs: Record<string, unknown>, config: NodeConfig): SimulationResult => {
+      const plannerConfig = config as Record<string, unknown>;
+      const requireCallCoder = plannerConfig.requireCallCoder === true;
+
+      // When requireCallCoder is true, include files in steps to trigger CODER-FIRST validation
+      // This simulates a planner that decomposes into multi-file work units
+      const steps = requireCallCoder
+        ? [
+            { description: 'Step 1', files: ['file1.ts', 'file2.ts'] }, // 2 files = violation
+            { description: 'Step 2', files: ['file3.ts'] },
+            { description: 'Step 3', files: ['file4.ts', 'file5.ts', 'file6.ts'] }, // 3 files = violation
+          ]
+        : ['Step 1', 'Step 2', 'Step 3'];
+
+      return {
+        outputValues: { plan: { steps, task: inputs.task } },
+        logMessage: PLANNER_LOG,
+        delayMs: 150,
+      };
+    },
   ],
   [
     'reasoner',
@@ -658,41 +667,4 @@ const ENABLED_SIMULATORS: Array<[NodeType, NodeSimulator]> = [
   ],
 ];
 
-/**
- * Retained implementations of the disabled converters (FR-051). They are not
- * registered unless DISABLED_NODE_IMPLEMENTATIONS_ENABLED is turned on.
- */
-const DISABLED_SIMULATORS: Array<[NodeType, NodeSimulator]> = [
-  [
-    'string-to-number',
-    (inputs: Record<string, unknown>, _config: NodeConfig): SimulationResult => ({
-      outputValues: { output: Number(inputs.input) || 0 },
-      logMessage: STRING_TO_NUMBER_LOG,
-      delayMs: 50,
-    }),
-  ],
-  [
-    'number-to-string',
-    (inputs: Record<string, unknown>, _config: NodeConfig): SimulationResult => ({
-      outputValues: { output: String(inputs.input) },
-      logMessage: NUMBER_TO_STRING_LOG,
-      delayMs: 50,
-    }),
-  ],
-  [
-    'array-to-object',
-    (inputs: Record<string, unknown>, _config: NodeConfig): SimulationResult => {
-      const arr = inputs.input as unknown[];
-      return {
-        outputValues: { output: arr[0] ?? {} },
-        logMessage: ARRAY_TO_OBJECT_LOG,
-        delayMs: 50,
-      };
-    },
-  ],
-];
-
-export const NodeSimulators: Map<NodeType, NodeSimulator> = new Map([
-  ...ENABLED_SIMULATORS,
-  ...(DISABLED_NODE_IMPLEMENTATIONS_ENABLED ? DISABLED_SIMULATORS : []),
-]);
+export const NodeSimulators: Map<NodeType, NodeSimulator> = new Map([...ENABLED_SIMULATORS]);

@@ -54,16 +54,16 @@ export function EditorPage() {
         if (cancelled) return;
         if (graph) {
           loadGraph(graph);
-          addToast(`Loaded graph ${graph.name}`, 'success');
+          addToast({ message: `Loaded graph ${graph.name}`, type: 'success' });
           return;
         }
       } catch (error) {
         if (cancelled) return;
         // Project file missing or unreadable — fall back to localStorage.
-        addToast(
-          error instanceof Error ? error.message : 'Project graph not found, using local copy',
-          'warning'
-        );
+        addToast({
+          message: error instanceof Error ? error.message : 'Project graph not found, using local copy',
+          type: 'warning'
+        });
       }
 
       if (cancelled) return;
@@ -76,9 +76,9 @@ export function EditorPage() {
       if (cancelled) return;
       if (localGraph) {
         loadGraph(localGraph);
-        addToast(`Loaded graph ${localGraph.name} (local)`, 'info');
+        addToast({ message: `Loaded graph ${localGraph.name} (local)`, type: 'info' });
       } else if (!cancelled) {
-        addToast('No saved graph found. Create nodes and save to begin.', 'info');
+        addToast({ message: 'No saved graph found. Create nodes and save to begin.', type: 'info' });
       }
     };
 
@@ -112,9 +112,9 @@ export function EditorPage() {
     // Persist locally first (offline-friendly), then to the project file.
     try {
       await graphService.save(graph);
-      addToast('Graph saved locally', 'info');
+      addToast({ message: 'Graph saved locally', type: 'info' });
     } catch (error) {
-      addToast(error instanceof Error ? error.message : 'Failed to save graph locally', 'error');
+      addToast({ message: error instanceof Error ? error.message : 'Failed to save graph locally', type: 'error' });
       // Do not proceed to project save if the local save failed validation.
       return;
     }
@@ -122,12 +122,12 @@ export function EditorPage() {
     if (currentProject?.path) {
       try {
         await graphService.saveToProject(graph, currentProject.path);
-        addToast('Graph saved to project', 'success');
+        addToast({ message: 'Graph saved to project', type: 'success' });
       } catch (error) {
-        addToast(
-          error instanceof Error ? error.message : 'Failed to save graph to project',
-          'error'
-        );
+        addToast({
+          message: error instanceof Error ? error.message : 'Failed to save graph to project',
+          type: 'error'
+        });
       }
     }
   };
@@ -183,6 +183,7 @@ export function EditorPage() {
         details={approvalPending?.details}
         timeoutMs={approvalPending?.timeoutMs}
         timeoutAction={approvalPending?.timeoutAction}
+        approvalFallback={approvalPending?.approvalFallback}
         onApprove={approve}
         onDeny={deny}
         onModify={modify}

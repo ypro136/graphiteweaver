@@ -11,6 +11,19 @@ from typing import Any, cast
 
 import structlog
 
+from .secrets import scrub_secrets
+
+
+def scrub_secrets_processor(logger, method_name, event_dict):  # type: ignore[no-untyped-def]
+    """Constitution Security: scrub secrets from every structured log record.
+
+    Runs as the final structlog processor before rendering so secrets can never
+    leak through any backend log path (daemon, executor, HITL, skills, protocol
+    handler, coder-first, etc.). All loggers funnel through ``get_logger`` from
+    this module, so a single processor covers every backend log statement.
+    """
+    return scrub_secrets(event_dict)
+
 
 def configure_logging(log_level: str = "info", json_output: bool = True) -> None:
     """Configure structured logging to stderr with correlation context."""
@@ -22,6 +35,7 @@ def configure_logging(log_level: str = "info", json_output: bool = True) -> None
             structlog.processors.TimeStamper(fmt="iso"),
             structlog.processors.StackInfoRenderer(),
             structlog.processors.format_exc_info,
+            scrub_secrets_processor,
             (
                 structlog.processors.JSONRenderer()
                 if json_output

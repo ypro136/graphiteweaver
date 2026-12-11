@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
-import { type Node } from '@xyflow/react';
+import { type Node as XYFlowNode } from '@xyflow/react';
 import { useGraphStore } from '../../stores/graphStore';
 import { getNodeDefinition } from '@graphiteweaver/shared';
 import type { NodeType } from '@graphiteweaver/shared';
@@ -49,7 +49,7 @@ export function InlineNodeConfig({
   const handleFieldChange = (key: string, value: unknown) => {
     const nextConfig = { ...config, [key]: value };
     onConfigChange(nextConfig);
-    updateNode(nodeId, { data: { [key]: value } } as Partial<Node>);
+    updateNode(nodeId, { data: { [key]: value } } as Partial<import('@graphiteweaver/shared').Node>);
   };
 
   const renderField = (key: string) => {

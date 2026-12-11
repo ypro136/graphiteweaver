@@ -1,0 +1,26 @@
+{
+  "id": "test-v1",
+  "name": "V1 Graph Migration Test",
+  "description": "Test graph with v1.0 schema (missing new required fields) to test auto-migration",
+  "version": "1.0.0",
+  "nodes": [
+    {
+      "id": "n1",
+      "type": "prompt-engineer",
+      "position": { "x": 0, "y": 0 },
+      "config": {},
+      "inputs": [],
+      "outputs": [{ "id": "out", "type": "string", "name": "out" }]
+    }
+  ],
+  "edges": [],
+  "viewport": { "x": 0, "y": 0, "zoom": 1 },
+  "metadata": {
+    "author": "Harness",
+    "tags": ["test", "migration", "acceptance-test"],
+    "entryPoints": ["n1"],
+    "globalConfig": {}
+  },
+  "createdAt": 1700000000000,
+  "updatedAt": 1700000000000
+}

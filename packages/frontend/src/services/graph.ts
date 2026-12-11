@@ -1,6 +1,6 @@
-import type { GraphDefinition } from '@graphiteweaver/shared';
-import { GraphMigrator, GraphValidator } from '@graphiteweaver/graph-executor/validation';
-import { createDaemonClient } from '@graphiteweaver/frontend/services/daemonClient';
+import type { GraphDefinition, ValidationError } from '@graphiteweaver/shared';
+import { GraphValidator, GraphMigrator, TypeChecker } from '@graphiteweaver/graph-executor/validation';
+import type { DaemonClient } from '@harness/frontend/services/daemonClient';
 
 export interface GraphListItem {
   id: string;
@@ -16,6 +16,28 @@ export interface MigrationNotification {
   fromVersion: number;
   toVersion: number;
   changes: string[];
+}
+
+export interface ValidationResult {
+  valid: boolean;
+  errors: string[];
+  warnings: string[];
+  handleErrors: string[];
+}
+
+export interface DetailedValidationResult {
+  valid: boolean;
+  errors: ValidationError[];
+  warnings: ValidationError[];
+  handleCompatibility: Array<{ edgeId: string; compatible: boolean; error?: string }>;
+}
+
+interface GraphServiceClient {
+  saveGraph: (graph: unknown, projectRoot?: string) => Promise<unknown>;
+  loadGraph: (graphId: string, projectRoot?: string) => Promise<unknown>;
+  connect: () => Promise<void>;
+  disconnect: () => Promise<void>;
+  isConnectedToDaemon: () => boolean;
 }
 
 export const graphService = {
@@ -65,7 +87,11 @@ export const graphService = {
    * backend daemon (FR-004). Throws if the graph is invalid so callers can
    * surface validation errors instead of silently writing a broken graph.
    */
-  async saveToProject(graph: GraphDefinition, projectRoot: string): Promise<void> {
+  async saveToProject(
+    graph: GraphDefinition, 
+    projectRoot: string,
+    client?: GraphServiceClient
+  ): Promise<void> {
     const validation = new GraphValidator().validateGraph(graph);
     if (!validation.valid) {
       throw new Error(
@@ -73,27 +99,51 @@ export const graphService = {
       );
     }
 
-    const client = createDaemonClient({ projectRoot });
-    try {
-      await client.connect();
+    if (client) {
+      if (!client.isConnectedToDaemon()) {
+        await client.connect();
+      }
       await client.saveGraph(graph, projectRoot);
-    } finally {
-      await client.disconnect();
+    } else {
+      // Fallback: create a temporary client (for backwards compatibility)
+      const { createDaemonClient } = await import('@harness/frontend/services/daemonClient');
+      const tempClient = createDaemonClient({ projectRoot });
+      try {
+        await tempClient.connect();
+        await tempClient.saveGraph(graph, projectRoot);
+      } finally {
+        await tempClient.disconnect();
+      }
     }
   },
 
   /** Load a graph from `project/.graphiteweaver/graph.json` through the daemon. */
-  async loadFromProject(graphId: string, projectRoot: string): Promise<GraphDefinition | null> {
-    const client = createDaemonClient({ projectRoot });
-    try {
-      await client.connect();
+  async loadFromProject(
+    graphId: string, 
+    projectRoot: string,
+    client?: GraphServiceClient
+  ): Promise<GraphDefinition | null> {
+    if (client) {
+      if (!client.isConnectedToDaemon()) {
+        await client.connect();
+      }
       const graph = (await client.loadGraph(graphId, projectRoot)) as GraphDefinition;
       if (!graph) return null;
       // Migration happens once at the store's load boundary (T659), which also
       // surfaces the version-change toast.
       return graph;
-    } finally {
-      await client.disconnect();
+    } else {
+      // Fallback: create a temporary client (for backwards compatibility)
+      const { createDaemonClient } = await import('@harness/frontend/services/daemonClient');
+      const tempClient = createDaemonClient({ projectRoot });
+      try {
+        await tempClient.connect();
+        const graph = (await tempClient.loadGraph(graphId, projectRoot)) as GraphDefinition;
+        if (!graph) return null;
+        return graph;
+      } finally {
+        await tempClient.disconnect();
+      }
     }
   },
 
@@ -102,13 +152,49 @@ export const graphService = {
     console.log('Deleting graph:', _id);
   },
 
-  async validate(id: string): Promise<{ valid: boolean; errors: string[] }> {
+  async validate(id: string): Promise<ValidationResult> {
     const graph = await this.get(id);
     if (!graph) {
-      return { valid: false, errors: ['Graph not found'] };
+      return { valid: false, errors: ['Graph not found'], warnings: [], handleErrors: [] };
     }
-    const validation = GraphMigrator.validate(graph);
-    return { valid: validation.valid, errors: validation.errors };
+    const validator = new GraphValidator();
+    const validation = validator.validateGraph(graph);
+    const handleErrors = validation.errors
+      .filter(e => e.code === 'HANDLE_TYPE_MISMATCH')
+      .map(e => e.message);
+    return {
+      valid: validation.valid,
+      errors: validation.errors.map(e => e.message),
+      warnings: validation.warnings.map(w => w.message),
+      handleErrors,
+    };
+  },
+
+  /**
+   * Detailed validation including handle compatibility results (FR-007, FR-015).
+   * Returns structured validation with explicit handle compatibility checks.
+   */
+  async validateDetailed(id: string): Promise<DetailedValidationResult> {
+    const graph = await this.get(id);
+    if (!graph) {
+      return {
+        valid: false,
+        errors: [{ code: 'GRAPH_NOT_FOUND', message: 'Graph not found', severity: 'error' }],
+        warnings: [],
+        handleCompatibility: [],
+      };
+    }
+    const validator = new GraphValidator();
+    const validation = validator.validateGraph(graph);
+    // Extract handle compatibility results from TypeChecker
+    const typeChecker = new TypeChecker();
+    const handleCompatibility = typeChecker.checkGraphEdges(graph.nodes, graph.edges);
+    return {
+      valid: validation.valid,
+      errors: validation.errors,
+      warnings: validation.warnings,
+      handleCompatibility,
+    };
   },
 
   async export(_id: string): Promise<string> {

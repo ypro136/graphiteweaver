@@ -616,11 +616,13 @@ export const NODE_REGISTRY: Record<EnabledNodeType, NodeDefinition> = {
     defaultConfig: {
       description: 'Requires human approval for sensitive operations',
       requireApprovalFor: ['write', 'execute', 'delete'],
+      approvalTimeout: 300,
+      approvalFallback: 'fail',
       timeoutMs: 300000,
       timeoutAction: 'deny',
       allowModify: true,
     },
-    inlineFields: ['description', 'requireApprovalFor', 'timeoutMs'],
+    inlineFields: ['description', 'requireApprovalFor', 'approvalTimeout', 'approvalFallback'],
     configSchema: {
       type: 'object',
       required: ['requireApprovalFor'],
@@ -634,6 +636,10 @@ export const NODE_REGISTRY: Record<EnabledNodeType, NodeDefinition> = {
         },
         operation: { type: 'string' },
         details: { type: 'object' },
+        // Spec-compliant config (FR-009, FR-016)
+        approvalTimeout: { type: 'integer', minimum: 1, default: 300, description: 'Approval timeout in seconds' },
+        approvalFallback: { type: 'string', enum: ['retry', 'skip', 'fail'], default: 'fail', description: 'Action on timeout: retry node, skip node, or fail graph' },
+        // Legacy config names (backward compatibility)
         timeoutMs: { type: 'integer', minimum: 1000, default: 300000 },
         timeoutAction: { type: 'string', enum: ['approve', 'deny', 'escalate'], default: 'deny' },
         allowModify: { type: 'boolean', default: true },

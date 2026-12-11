@@ -99,7 +99,7 @@ export function PropertiesPanel() {
         onSave={config => {
           updateNode(selectedNode.id, {
             data: { ...configFromNodeData(selectedNode.data), ...config, label: nodeData.label },
-          });
+          } as Partial<import('@graphiteweaver/shared').Node>);
         }}
       />
 
@@ -114,7 +114,7 @@ export function PropertiesPanel() {
           <Select
             value={selectedNode.type}
             options={NODE_TYPE_OPTIONS}
-            onChange={e => updateNode(selectedNode.id, { type: e.target.value as any })}
+            onChange={e => updateNode(selectedNode.id, { type: e.target.value as any } as Partial<import('@graphiteweaver/shared').Node>)}
           />
         </div>
 
@@ -123,7 +123,7 @@ export function PropertiesPanel() {
           <Input
             value={nodeData.label || ''}
             onChange={e =>
-              updateNode(selectedNode.id, { data: { ...nodeData, label: e.target.value } })
+              updateNode(selectedNode.id, { data: { ...nodeData, label: e.target.value } } as Partial<import('@graphiteweaver/shared').Node>)
             }
             placeholder="Optional custom label"
           />
@@ -136,7 +136,7 @@ export function PropertiesPanel() {
           <Input
             value={nodeData.description || ''}
             onChange={e =>
-              updateNode(selectedNode.id, { data: { ...nodeData, description: e.target.value } })
+              updateNode(selectedNode.id, { data: { ...nodeData, description: e.target.value } } as Partial<import('@graphiteweaver/shared').Node>)
             }
             placeholder="Optional description"
           />
@@ -167,7 +167,7 @@ export function PropertiesPanel() {
                           : dependencies.filter(id => id !== node.id);
                         updateNode(selectedNode.id, {
                           data: { ...nodeData, dependsOn: next },
-                        });
+                        } as Partial<import('@graphiteweaver/shared').Node>);
                       }}
                     />
                     <span>
@@ -194,7 +194,7 @@ export function PropertiesPanel() {
                   value={String(value)}
                   onChange={e => {
                     const newConfig = { ...nodeData.config, [key]: e.target.value };
-                    updateNode(selectedNode.id, { data: { ...nodeData, config: newConfig } });
+                    updateNode(selectedNode.id, { data: { ...nodeData, config: newConfig } } as Partial<import('@graphiteweaver/shared').Node>);
                   }}
                 />
               </div>

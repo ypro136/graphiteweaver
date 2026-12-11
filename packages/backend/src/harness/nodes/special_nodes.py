@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import sys
 import json
 import time
 from typing import Any
@@ -14,7 +13,10 @@ from ..graph.fanout import (
     to_plain,
 )
 from ..graph.schema import GraphDefinition, GraphEdge, GraphNode
+from ..utils.logging import get_logger
 from .base import BaseNode, SimulationResult
+
+logger = get_logger("harness.nodes.special")
 
 
 def _now() -> int:
@@ -438,7 +440,11 @@ class ArrayFanoutNode(BaseNode):
                 delay_ms=50,
             )
 
-        print(f"DEBUG ArrayFanoutNode.execute: graph nodes={len(graph.nodes)}, edges={len(graph.edges)}", file=sys.stderr)
+        logger.debug(
+            "array_fanout.execute",
+            graph_nodes=len(graph.nodes),
+            edges=len(graph.edges),
+        )
         try:
             aggregate = await FanoutExpander().expand(
                 graph,
@@ -453,9 +459,7 @@ class ArrayFanoutNode(BaseNode):
                 },
             )
         except Exception as e:
-            print(f"DEBUG ArrayFanoutNode.execute: Exception: {e}", file=sys.stderr)
-            import traceback
-            traceback.print_exc(file=sys.stderr)
+            logger.exception("array_fanout.execute.exception", error=str(e))
             raise
         summary = aggregate["always"]
         extra_logs = list(aggregate.get("warnings") or [])
@@ -465,7 +469,7 @@ class ArrayFanoutNode(BaseNode):
             + (f" — {element.warning}" if element.warning else "")
             for element in aggregate["elements"]
         )
-        print(f"DEBUG ArrayFanoutNode.execute: aggregate processed successfully, returning SimulationResult", file=sys.stderr)
+        logger.debug("array_fanout.execute.aggregate_done")
         return SimulationResult(
             output_values={
                 "success": aggregate["success"],

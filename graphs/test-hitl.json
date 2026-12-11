@@ -1,0 +1,18 @@
+{
+  "id": "test-hitl",
+  "version": "1.0.0",
+  "name": "HITL Test",
+  "nodes": [
+    {"id": "prompt", "type": "prompt-engineer", "position": {"x": 0, "y": 0}, "config": {}},
+    {"id": "approval", "type": "human-in-the-loop", "position": {"x": 200, "y": 0}, "config": {"prompt": "Approve this prompt?", "approvalTimeout": 10, "approvalFallback": "fail"}},
+    {"id": "coder", "type": "coder", "position": {"x": 400, "y": 0}, "config": {}}
+  ],
+  "edges": [
+    {"id": "e1", "source": "prompt", "sourceHandle": "task", "target": "approval", "targetHandle": "operation", "condition": "success"},
+    {"id": "e2", "source": "approval", "sourceHandle": "decision", "target": "coder", "targetHandle": "plan", "condition": "success"}
+  ],
+  "metadata": {
+    "entryPoints": ["prompt"],
+    "globalConfig": {}
+  }
+}

@@ -30,9 +30,15 @@ class LoopBreakerConfig:
     # Node types that are "harness loops" - intentional loops like SemIf decisions
     # that loop back for revision. These get a higher retry limit so the user
     # can control the loop, but there's still a safety cap.
-    harness_loop_node_types: list[str] = field(default_factory=lambda: ["semif", "text-input"])
+    # Reasoner, coder, and verification are commonly used in loops (e.g., verification -> reasoner -> coder -> verification)
+    harness_loop_node_types: list[str] = field(default_factory=lambda: ["semif", "text-input", "reasoner", "coder", "verification"])
     # Maximum retries for harness loop nodes (default: 10, higher than normal 3)
     harness_loop_max_retries: int = 10
+    # Loop iteration limits (FR-006, Constitution IV)
+    max_loop_iterations: int = 10
+    soft_limit: int = 3
+    progress_threshold: float = 0.1
+    progress_metric: str = "outputChange"
 
 
 @dataclass
@@ -65,6 +71,7 @@ class LoopBreakers:
         self._reads: dict[str, int] = {}
         self._write_count = 0
         self._read_observed = False
+        self._loop_iteration_counts: dict[str, int] = {}
 
     # ------------------------------------------------------------------
     # Guard evaluation
@@ -196,6 +203,67 @@ class LoopBreakers:
                     tool_signature or f"{node_type}:{self._node_path(node_id)}"
                 )
 
+    # ------------------------------------------------------------------
+    # Loop iteration tracking (FR-006, Constitution IV)
+    # ------------------------------------------------------------------
+    def record_loop_iteration(self, target_node_id: str) -> int:
+        """Record a loop iteration for a target node and return the new count."""
+        current = self._loop_iteration_counts.get(target_node_id, 0)
+        new_count = current + 1
+        self._loop_iteration_counts[target_node_id] = new_count
+        return new_count
+
+    def get_loop_iteration_count(self, target_node_id: str) -> int:
+        """Get current loop iteration count for a node."""
+        return self._loop_iteration_counts.get(target_node_id, 0)
+
+    def check_loop_iteration_limit(self, target_node_id: str, max_iterations: int | None = None) -> dict[str, object]:
+        """Check if loop iteration has exceeded the hard limit (FR-006).
+        
+        Returns a dict with:
+        - allowed: bool - True if loop can continue
+        - reason: str - reason if not allowed
+        - forced_node_type: str - type of forced node (verification)
+        - forced_node_config: dict - config for forced node
+        - halt: bool - True if hard limit reached and execution should halt
+        """
+        count = self._loop_iteration_counts.get(target_node_id, 0)
+        limit = max_iterations if max_iterations is not None else self.config.max_loop_iterations
+        
+        if count >= limit:
+            return {
+                "allowed": False,
+                "reason": f"Loop iteration limit reached for node {target_node_id}: {count}/{limit}",
+                "forced_node_type": "verification",
+                "forced_node_config": {
+                    "reason": f"Hard halt: Loop iteration limit ({limit}) reached",
+                    "check_type": "loop_hard_limit",
+                    "halt": True,
+                },
+                "halt": True,
+            }
+        
+        # Check soft limit for forced verification injection
+        soft_limit = self.config.soft_limit
+        if count >= soft_limit and count < limit:
+            return {
+                "allowed": False,
+                "reason": f"Loop soft limit reached for node {target_node_id}: {count}/{soft_limit}, forcing verification",
+                "forced_node_type": "verification",
+                "forced_node_config": {
+                    "reason": f"Soft limit: forcing verification after {count} iterations",
+                    "check_type": "loop_soft_limit",
+                    "halt": False,
+                },
+                "halt": False,
+            }
+        
+        return {"allowed": True}
+
+    def reset_loop_iteration(self, target_node_id: str) -> None:
+        """Reset loop iteration count for a node."""
+        self._loop_iteration_counts.pop(target_node_id, None)
+
     def get_stats(self) -> dict[str, object]:
         """Return loop breaker statistics for diagnostics."""
         return {
@@ -206,4 +274,5 @@ class LoopBreakers:
             "successes_without_verify": self._successes_without_verify,
             "read_observed": self._read_observed,
             "writes": self._write_count,
+            "loop_iteration_counts": dict(self._loop_iteration_counts),
         }

@@ -63,3 +63,6 @@ packages/backend/.harness/
 *.tmp
 *.temp
 .cache/
+
+# Runtime data (checkpoints, subgraph execution state)
+.harness/

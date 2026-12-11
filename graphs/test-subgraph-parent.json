@@ -1,0 +1,50 @@
+{
+  "id": "test-subgraph-parent",
+  "name": "Subgraph Parent Test",
+  "description": "Parent graph that calls a child subgraph with input/output mapping",
+  "version": 3,
+  "nodes": [
+    {
+      "id": "start",
+      "type": "prompt-engineer",
+      "position": { "x": 0, "y": 0 },
+      "config": { "description": "Start node to provide input to subgraph" },
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "id": "subgraph",
+      "type": "subagent-spawner",
+      "position": { "x": 200, "y": 0 },
+      "config": {
+        "description": "Spawns child subgraph",
+        "subgraph": "test-subgraph-child.json",
+        "inputMapping": { "topic": "task" },
+        "outputMapping": { "report": "result" }
+      },
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "id": "end",
+      "type": "verification",
+      "position": { "x": 400, "y": 0 },
+      "config": { "description": "Verifies subgraph output" },
+      "inputs": [],
+      "outputs": []
+    }
+  ],
+  "edges": [
+    { "id": "e1", "source": "start", "sourceHandle": "task", "target": "subgraph", "targetHandle": "task", "condition": "success" },
+    { "id": "e2", "source": "subgraph", "sourceHandle": "report", "target": "end", "targetHandle": "context", "condition": "success" }
+  ],
+  "viewport": { "x": 0, "y": 0, "zoom": 1 },
+  "metadata": {
+    "author": "Harness",
+    "tags": ["test", "subgraph", "acceptance-test", "parent"],
+    "entryPoints": ["start"],
+    "globalConfig": {}
+  },
+  "createdAt": 1700000000000,
+  "updatedAt": 1700000000000
+}

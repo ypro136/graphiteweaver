@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { AlertTriangle, CheckCircle, XCircle, Loader2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle, XCircle, Loader2, RotateCcw, SkipForward, XOctagon } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
 import type { ApprovalDetails } from '@graphiteweaver/shared';
@@ -12,6 +12,8 @@ interface ApprovalDialogProps {
   details?: ApprovalDetails;
   timeoutMs?: number;
   timeoutAction?: 'approve' | 'deny' | 'escalate';
+  // Spec-compliant fallback action (FR-009, FR-016)
+  approvalFallback?: 'retry' | 'skip' | 'fail';
   // The editor passes its connected execution callbacks in so the dialog never
   // creates a second, never-connected daemon client (T725).
   onApprove: (
@@ -35,6 +37,7 @@ export function ApprovalDialog({
   details = { type: 'write', description: 'Unknown operation' } as ApprovalDetails,
   timeoutMs = 300000,
   timeoutAction = 'deny',
+  approvalFallback = 'fail',
   onApprove,
   onDeny,
   onModify,
@@ -181,9 +184,14 @@ export function ApprovalDialog({
               <Loader2 className="h-4 w-4 animate-spin text-primary" />
               <span className="text-sm font-medium">Timeout in: {formatTime(timeRemaining)}</span>
             </div>
-            <span className="text-xs text-muted-foreground">
-              Action on timeout: {timeoutAction}
-            </span>
+            <div className="flex items-center gap-2">
+              {approvalFallback === 'retry' && <RotateCcw className="h-4 w-4 text-blue-500" />}
+              {approvalFallback === 'skip' && <SkipForward className="h-4 w-4 text-amber-500" />}
+              {approvalFallback === 'fail' && <XOctagon className="h-4 w-4 text-red-500" />}
+              <span className="text-xs text-muted-foreground">
+                Fallback: {approvalFallback}
+              </span>
+            </div>
           </div>
         </div>
 

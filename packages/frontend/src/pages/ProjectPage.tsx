@@ -37,13 +37,13 @@ export function ProjectPage() {
         onClose={() => setIsPickerOpen(false)}
         onSelect={project => {
           setCurrentProject(project);
-          addToast(`Opened ${project.name}`, 'success');
+          addToast({ message: `Opened ${project.name}`, type: 'success' });
         }}
         onCreate={async (name, path) => {
           const project = await createProject(name, path);
           setCurrentProject(project);
           setIsPickerOpen(false);
-          addToast(`Created ${name} at ${path}`, 'success');
+          addToast({ message: `Created ${name} at ${path}`, type: 'success' });
         }}
       />
     </div>

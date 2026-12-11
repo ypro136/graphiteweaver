@@ -11,7 +11,7 @@ export default defineConfig({
   resolve: {
     alias: [
       {
-        find: '@graphiteweaver/frontend/services/daemonClient',
+        find: '@harness/frontend/services/daemonClient',
         replacement: path.resolve(__dirname, 'src/services/daemonClient.node.ts'),
       },
       {

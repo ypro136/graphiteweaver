@@ -1,5 +1,6 @@
 import type { GraphDefinition, GraphMetadata, VersionHistoryEntry } from '@graphiteweaver/shared';
 import { createId, NODE_PORTS } from '@graphiteweaver/shared';
+import { GraphValidator } from './GraphValidator.js';
 
 /**
  * Graph version migration utilities.
@@ -150,69 +151,20 @@ export function getLatestVersion(): number {
 /**
  * Validates a graph definition against the current schema.
  * Returns validation errors if any.
+ * This includes handle compatibility validation (FR-007, FR-015, SC-007).
  */
 export function validateGraphSchema(graph: GraphDefinition): { valid: boolean; errors: string[] } {
-  const errors: string[] = [];
+  // Use the comprehensive GraphValidator which includes:
+  // - Schema validation (required fields, node/edge structure)
+  // - Handle compatibility (source output type → target input type)
+  // - Entry points, cycles, orphans
+  // - Node type registry
+  // - dependsOn references
+  // - Fan-out group rules
+  const validator = new GraphValidator();
+  const result = validator.validateGraph(graph);
 
-  // Check required fields
-  if (!graph.id) errors.push('Graph id is required');
-  if (!graph.name) errors.push('Graph name is required');
-  if (!graph.version) errors.push('Graph version is required');
-  if (!graph.nodes || !Array.isArray(graph.nodes)) errors.push('Graph nodes array is required');
-  if (!graph.edges || !Array.isArray(graph.edges)) errors.push('Graph edges array is required');
-  if (!graph.metadata) errors.push('Graph metadata is required');
-
-  // Validate nodes
-  if (graph.nodes) {
-    const nodeIds = new Set<string>();
-    graph.nodes.forEach((node, index) => {
-      if (!node.id) errors.push(`Node at index ${index} missing id`);
-      else if (nodeIds.has(node.id)) errors.push(`Duplicate node id: ${node.id}`);
-      else nodeIds.add(node.id);
-
-      if (!node.type) errors.push(`Node ${node.id} missing type`);
-      else if (!isValidNodeType(node.type))
-        errors.push(`Node ${node.id} has invalid type: ${node.type}`);
-
-      if (
-        !node.position ||
-        typeof node.position.x !== 'number' ||
-        typeof node.position.y !== 'number'
-      ) {
-        errors.push(`Node ${node.id} has invalid position`);
-      }
-    });
-  }
-
-  // Validate edges
-  if (graph.edges) {
-    const edgeIds = new Set<string>();
-    graph.edges.forEach((edge, index) => {
-      if (!edge.id) errors.push(`Edge at index ${index} missing id`);
-      else if (edgeIds.has(edge.id)) errors.push(`Duplicate edge id: ${edge.id}`);
-      else edgeIds.add(edge.id);
-
-      if (!edge.source) errors.push(`Edge ${edge.id} missing source`);
-      if (!edge.target) errors.push(`Edge ${edge.id} missing target`);
-      if (!isValidEdgeCondition(edge.condition || 'success'))
-        errors.push(`Edge ${edge.id} has invalid condition: ${edge.condition || 'success'}`);
-    });
-  }
-
-  // Validate metadata
-  if (graph.metadata) {
-    if (!graph.metadata.entryPoints || !Array.isArray(graph.metadata.entryPoints)) {
-      errors.push('Graph metadata.entryPoints array is required');
-    } else {
-      graph.metadata.entryPoints.forEach(ep => {
-        if (!graph.nodes?.some(n => n.id === ep)) {
-          errors.push(`Entry point ${ep} not found in nodes`);
-        }
-      });
-    }
-  }
-
-  return { valid: errors.length === 0, errors };
+  return { valid: result.valid, errors: result.errors.map(e => e.message) };
 }
 
 /**

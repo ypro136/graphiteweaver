@@ -225,3 +225,22 @@ export function createDefaultPermissionGate(): PermissionGate {
     subagentRestriction: true,
   });
 }
+
+/**
+ * Exports permission gate state for checkpoint persistence.
+ */
+export function exportPermissionGate(gate: PermissionGate): string {
+  return JSON.stringify({
+    rules: gate.getRules(),
+    subagentRestriction: (gate as any).subagentRestriction,
+  });
+}
+
+/**
+ * Imports permission gate state from checkpoint.
+ */
+export function importPermissionGate(gate: PermissionGate, json: string): void {
+  const data = JSON.parse(json);
+  gate.updateRules(data.rules || []);
+  gate.setSubagentRestriction(data.subagentRestriction ?? true);
+}

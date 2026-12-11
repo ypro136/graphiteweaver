@@ -1,5 +1,5 @@
 import React, { useState, useRef, useLayoutEffect, useCallback } from 'react';
-import { Handle, Position, type Node } from '@xyflow/react';
+import { Handle, Position, type Node as XYFlowNode } from '@xyflow/react';
 import { CheckCircle, AlertCircle, Clock, RotateCcw, PauseCircle, Copy } from 'lucide-react';
 import {
   NODE_PORTS,
@@ -8,15 +8,16 @@ import {
   mergeNodePorts,
   type DynamicPortSet,
 } from '@graphiteweaver/shared';
-import type { NodeType, PortDefinition } from '@graphiteweaver/shared';
+import type { NodeType, PortDefinition, NodeStatus } from '@graphiteweaver/shared';
 import { useConnectionTooltipStore } from '../../stores/connectionTooltipStore';
 import { useGraphStore } from '../../stores/graphStore';
-import { InlineNodeConfig } from './InlineNodeConfig';
 import {
   formatPortAccessibleLabel,
   formatPortDetail,
   formatPortLabel,
 } from '../../utils/port-labels';
+import { useNodeExecutionHighlight } from '../editor/ExecutionHighlight';
+import { InlineNodeConfig } from './InlineNodeConfig';
 
 export interface BaseNodeData {
   label?: string;
@@ -39,40 +40,22 @@ export interface BaseNodeData {
   [key: string]: unknown;
 }
 
-type NodeStatus =
-  | 'idle'
-  | 'queued'
-  | 'running'
-  | 'completed'
-  | 'failed'
-  | 'waiting_approval'
-  | 'retrying'
-  | 'skipped';
+// Use NodeStatus from @graphiteweaver/shared (imported above)
 
 /** Fallback floor so a node never collapses to nothing. */
 const FALLBACK_MIN_WIDTH = 200;
 const FALLBACK_MIN_HEIGHT = 80;
 
+// Status icons for the status badge
 const statusIcons: Record<NodeStatus, React.ReactNode> = {
   idle: <Clock className="h-3 w-3 text-muted-foreground" />,
-  queued: <Clock className="h-3 w-3 text-status-queued" />,
-  running: <RotateCcw className="h-3 w-3 text-status-running animate-spin" />,
-  completed: <CheckCircle className="h-3 w-3 text-status-completed" />,
-  failed: <AlertCircle className="h-3 w-3 text-status-failed" />,
-  waiting_approval: <PauseCircle className="h-3 w-3 text-status-waiting" />,
-  retrying: <RotateCcw className="h-3 w-3 text-status-retrying animate-spin" />,
-  skipped: <Clock className="h-3 w-3 text-status-skipped" />,
-};
-
-const statusColors: Record<NodeStatus, string> = {
-  idle: 'border-status-idle',
-  queued: 'border-status-queued',
-  running: 'border-status-running animate-pulse',
-  completed: 'border-status-completed',
-  failed: 'border-status-failed',
-  waiting_approval: 'border-status-waiting animate-pulse',
-  retrying: 'border-status-retrying animate-pulse',
-  skipped: 'border-status-skipped',
+  queued: <Clock className="h-3 w-3 text-slate-500" />,
+  running: <RotateCcw className="h-3 w-3 text-blue-500 animate-spin" />,
+  completed: <CheckCircle className="h-3 w-3 text-emerald-500" />,
+  failed: <AlertCircle className="h-3 w-3 text-red-500" />,
+  waiting_approval: <PauseCircle className="h-3 w-3 text-amber-500" />,
+  retrying: <RotateCcw className="h-3 w-3 text-orange-500 animate-spin" />,
+  skipped: <Clock className="h-3 w-3 text-slate-400" />,
 };
 
 /**
@@ -127,16 +110,9 @@ export function BaseNode({
   selected?: boolean;
   footer?: React.ReactNode;
 }) {
-  const status =
-    (data?.status as
-      | 'idle'
-      | 'queued'
-      | 'running'
-      | 'completed'
-      | 'failed'
-      | 'waiting_approval'
-      | 'retrying'
-      | 'skipped') || 'idle';
+  // Execution highlight integration (Constitution Observability)
+  const highlight = useNodeExecutionHighlight(id);
+
   const label = data?.label || type || id;
   const icon = data?.icon;
   const color = data?.color || '#6B7280';
@@ -165,7 +141,7 @@ export function BaseNode({
   const { updateNode } = useGraphStore();
 
   const handleInlineConfigChange = (config: Record<string, unknown>) => {
-    updateNode(id, { data: config as Partial<Node> });
+    updateNode(id, { data: config } as Partial<import('@graphiteweaver/shared').Node>);
     setIsInlineEdited(
       inlineFields.some(
         (k: string) =>
@@ -270,7 +246,7 @@ export function BaseNode({
   return (
     <div
       ref={nodeRef}
-      className={`relative flex flex-col w-full overflow-visible rounded-lg bg-card transition-all duration-200 ${statusColors[status]} ${selected ? 'ring-2 ring-canvas-selection' : ''}`}
+      className={`relative flex flex-col w-full overflow-visible rounded-lg bg-card transition-all duration-200 ${highlight.className} ${selected ? 'ring-2 ring-canvas-selection' : ''}`}
       style={{
         borderWidth: '2px',
         borderLeftColor: color,
@@ -280,8 +256,8 @@ export function BaseNode({
     >
       {/* Status badge */}
       <div className="absolute -top-1.5 -right-1.5 z-20 flex items-center gap-1 rounded-full bg-background px-2 py-0.5 text-xs font-medium shadow-lg">
-        {statusIcons[status]}
-        <span className="capitalize">{status.replace('_', ' ')}</span>
+        {statusIcons[highlight.status] || statusIcons.idle}
+        <span className="capitalize">{highlight.status.replace('_', ' ')}</span>
       </div>
 
       {/* Header */}

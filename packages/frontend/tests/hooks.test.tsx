@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act, cleanup } from '@testing-library/react';
+import { DaemonProvider, useDaemonContext } from '../src/contexts/DaemonContext';
+import type { DaemonClient } from '@harness/frontend/services/daemonClient';
+import { ReactNode } from 'react';
 
 const harness = vi.hoisted(() => {
   const listeners = new Map<string, Set<(...args: unknown[]) => void>>();
@@ -29,7 +32,7 @@ const harness = vi.hoisted(() => {
         return { payload: [{ name: 'demo', path: '/tmp/demo', lastOpened: 0, hasGraph: true, hasConfig: true }] };
       }
       if (type === 'skill:discover') {
-        return { payload: [{ name: 's1', path: '/tmp/s1', source: 'harness', scope: 'project', frontmatter: {}, hasContent: true }] };
+        return { payload: [{ name: 's1', path: '/tmp/s1', scope: 'project', frontmatter: {}, hasContent: true }] };
       }
       if (type === 'skill:load') {
         return { payload: { name: 's1', content: 'body' } };
@@ -40,15 +43,26 @@ const harness = vi.hoisted(() => {
       return { payload: {} };
     }),
     saveGraph: vi.fn(async () => undefined),
+    loadGraph: vi.fn(async () => undefined),
+    healthCheck: vi.fn(async () => undefined),
+    listCheckpoints: vi.fn(async () => []),
+    showCheckpoint: vi.fn(async () => ({})),
+    deleteCheckpoint: vi.fn(async () => undefined),
+    pruneCheckpoints: vi.fn(async () => ({ deleted: 0 })),
+    restoreCheckpoint: vi.fn(async () => undefined),
+    deleteProject: vi.fn(async () => undefined),
+    createProject: vi.fn(async () => ({ name: 'demo', path: '/tmp/demo', lastOpened: 0, hasGraph: true, hasConfig: true })),
+    discoverSkills: vi.fn(async () => []),
     emit: (event: string, payload: unknown) => {
       for (const listener of listeners.get(event) ?? []) listener(payload);
     },
-  };
-  const executeGraphOnClient = vi.fn(async () => ({ success: true, log: [] }));
+  } as unknown as DaemonClient;
+  const executeGraphOnClient = vi.fn(async () => ({ success: true, log: [], runId: 'test-run' }));
   return { client, executeGraphOnClient, listeners };
 });
 
-vi.mock('@graphiteweaver/frontend/services/daemonClient', () => ({
+// Mock the daemonClient module to return our harness client
+vi.mock('@harness/frontend/services/daemonClient', () => ({
   createDaemonClient: () => harness.client,
   executeGraphOnClient: harness.executeGraphOnClient,
 }));
@@ -57,6 +71,15 @@ import { useExecution } from '../src/hooks/useExecution';
 import { useDaemon } from '../src/hooks/useDaemon';
 import { useExecutionStore } from '../src/stores/executionStore';
 import { useProjectStore } from '../src/stores/projectStore';
+
+// Wrapper component that provides DaemonContext
+const TestWrapper = ({ children }: { children: ReactNode }) => (
+  <DaemonProvider>{children}</DaemonProvider>
+);
+
+const renderHookWithProvider = <T,>(hook: () => T) => {
+  return renderHook(hook, { wrapper: TestWrapper });
+};
 
 describe('useExecution hook (T712, FR-005/FR-011)', () => {
   afterEach(() => cleanup());
@@ -67,12 +90,12 @@ describe('useExecution hook (T712, FR-005/FR-011)', () => {
   });
 
   it('connects the daemon eagerly so the editor reports Connected', () => {
-    renderHook(() => useExecution());
+    renderHookWithProvider(() => useExecution());
     expect(harness.client.connect).toHaveBeenCalled();
   });
 
   it('runs a graph and forwards pause/step/stop/approval calls', async () => {
-    const { result } = renderHook(() => useExecution());
+    const { result } = renderHookWithProvider(() => useExecution());
 
     await act(async () => {
       await result.current.run('core-flow');
@@ -91,42 +114,43 @@ describe('useExecution hook (T712, FR-005/FR-011)', () => {
       harness.client,
       'core-flow',
       { task: '' },
+      undefined,
       undefined
     );
 
     await act(async () => {
       await result.current.pause();
     });
-    expect(harness.client.pauseGraph).toHaveBeenCalledWith('run-real');
+    expect(harness.client.sendAndWait).toHaveBeenCalledWith('graph:pause', { runId: 'run-real' }, 30000);
 
     await act(async () => {
       await result.current.step();
     });
-    expect(harness.client.stepGraph).toHaveBeenCalledWith('run-real');
+    expect(harness.client.sendAndWait).toHaveBeenCalledWith('graph:step', { runId: 'run-real' }, 30000);
 
     await act(async () => {
       await result.current.approve('node-1', { x: 1 });
     });
-    expect(harness.client.approveNode).toHaveBeenCalledWith(
-      'run-real',
-      'node-1',
-      { x: 1 },
-      undefined
-    );
+    expect(harness.client.sendAndWait).toHaveBeenCalledWith('node:approve', {
+      runId: 'run-real',
+      nodeId: 'node-1',
+      modifiedConfig: { x: 1 },
+      modifiedInputValues: undefined,
+    }, 30000);
 
     await act(async () => {
       await result.current.deny('node-1', 'no');
     });
-    expect(harness.client.denyNode).toHaveBeenCalledWith('run-real', 'node-1', 'no');
+    expect(harness.client.sendAndWait).toHaveBeenCalledWith('node:deny', { runId: 'run-real', nodeId: 'node-1', reason: 'no' }, 30000);
 
     await act(async () => {
       await result.current.stop();
     });
-    expect(harness.client.stopGraph).toHaveBeenCalledWith('run-real');
+    expect(harness.client.sendAndWait).toHaveBeenCalledWith('graph:stop', { runId: 'run-real' }, 30000);
   });
 
   it('updates the store from streamed daemon events', async () => {
-    renderHook(() => useExecution());
+    renderHookWithProvider(() => useExecution());
     act(() => {
       harness.client.emit('node:started', { nodeId: 'n1', nodeType: 'reasoner' });
       harness.client.emit('log', { timestamp: 1, nodeId: 'n1', nodeType: 'reasoner', message: 'x' });
@@ -137,7 +161,7 @@ describe('useExecution hook (T712, FR-005/FR-011)', () => {
   });
 
   it('offers a resume from the latest checkpoint when the heartbeat fails', () => {
-    const { result } = renderHook(() => useExecution());
+    const { result } = renderHookWithProvider(() => useExecution());
 
     act(() => {
       harness.client.emit('graph:started', {
@@ -160,7 +184,7 @@ describe('useExecution hook (T712, FR-005/FR-011)', () => {
   });
 
   it('resumes from the checkpoint graph and clears a pending approval', async () => {
-    const { result } = renderHook(() => useExecution());
+    const { result } = renderHookWithProvider(() => useExecution());
 
     act(() => {
       harness.client.emit('graph:started', {
@@ -191,7 +215,8 @@ describe('useExecution hook (T712, FR-005/FR-011)', () => {
       harness.client,
       'checkpoint-graph',
       { task: '' },
-      'cp-latest'
+      'cp-latest',
+      undefined
     );
   });
 
@@ -205,7 +230,7 @@ describe('useExecution hook (T712, FR-005/FR-011)', () => {
         hasConfig: true,
       },
     });
-    const { result } = renderHook(() => useExecution());
+    const { result } = renderHookWithProvider(() => useExecution());
 
     await act(async () => {
       await result.current.run('core-flow');
@@ -219,7 +244,7 @@ describe('useExecution hook (T712, FR-005/FR-011)', () => {
   });
 
   it('passes the run prompt as the initial task variable', async () => {
-    const { result } = renderHook(() => useExecution());
+    const { result } = renderHookWithProvider(() => useExecution());
 
     await act(async () => {
       await result.current.run('core-flow', undefined, { task: 'fix the bug' });
@@ -229,12 +254,13 @@ describe('useExecution hook (T712, FR-005/FR-011)', () => {
       harness.client,
       'core-flow',
       { task: 'fix the bug' },
+      undefined,
       undefined
     );
   });
 
   it('clears the pending approval after a decision', async () => {
-    const { result } = renderHook(() => useExecution());
+    const { result } = renderHookWithProvider(() => useExecution());
 
     act(() => {
       harness.client.emit('graph:started', {
@@ -264,11 +290,15 @@ describe('useExecution hook (T712, FR-005/FR-011)', () => {
 describe('useDaemon hook (T712, FR-012/FR-014)', () => {
   afterEach(() => cleanup());
 
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
   it('lists projects and discovers/loads skills through the daemon', async () => {
-    const { result } = renderHook(() => useDaemon());
+    const { result } = renderHookWithProvider(() => useDaemon());
 
     const projects = await result.current.listProjects();
-    expect(harness.client.sendAndWait).toHaveBeenCalledWith('project:list', {});
+    expect(harness.client.sendAndWait).toHaveBeenCalledWith('project:list', {}, 30000);
     expect(projects[0].name).toBe('demo');
 
     const skills = await result.current.discoverSkills('/tmp/demo');

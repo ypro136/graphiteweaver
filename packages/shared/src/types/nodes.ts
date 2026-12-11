@@ -178,7 +178,11 @@ export interface HumanInTheLoopConfig extends BaseNodeConfig {
   requireApprovalFor: Array<'read' | 'write' | 'execute' | 'delete' | 'network' | 'expensive_api'>;
   operation?: string;
   details?: Record<string, unknown>;
-  timeoutMs?: number;
+  // Spec-compliant config (FR-009, FR-016)
+  approvalTimeout?: number; // seconds
+  approvalFallback?: 'retry' | 'skip' | 'fail';
+  // Legacy config names (backward compatibility)
+  timeoutMs?: number; // milliseconds
   timeoutAction?: 'approve' | 'deny' | 'escalate';
   allowModify?: boolean;
 }

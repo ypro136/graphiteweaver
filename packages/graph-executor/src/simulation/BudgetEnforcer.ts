@@ -219,4 +219,31 @@ export class BudgetEnforcer {
       maxWallclockSeconds: config.maxWallclockSeconds,
     });
   }
+
+  /**
+   * Exports budget enforcer state for checkpoint persistence.
+   */
+  export(): string {
+    return JSON.stringify({
+      config: this.config,
+      stepCount: this.stepCount,
+      totalTokens: this.totalTokens,
+      promptTokens: this.promptTokens,
+      usdCost: this.usdCost,
+      startTime: this.startTime,
+    });
+  }
+
+  /**
+   * Imports budget enforcer state from checkpoint.
+   */
+  import(json: string): void {
+    const data = JSON.parse(json);
+    this.config = { ...this.config, ...data.config };
+    this.stepCount = data.stepCount || 0;
+    this.totalTokens = data.totalTokens || 0;
+    this.promptTokens = data.promptTokens || 0;
+    this.usdCost = data.usdCost || 0;
+    this.startTime = data.startTime || Date.now();
+  }
 }

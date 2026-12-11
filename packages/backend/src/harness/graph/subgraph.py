@@ -52,6 +52,10 @@ class SubgraphRunner:
     # ------------------------------------------------------------------
     def load_subgraph(self, subgraph_id: str) -> GraphDefinition | None:
         """Load a subgraph from the project, explicit registry, or built-ins."""
+        # Built-in references may include or omit the ``.json`` extension (see
+        # ``_builtin_graph_path``); normalize so both forms resolve.
+        if subgraph_id.endswith(".json"):
+            subgraph_id = subgraph_id[:-5]
         candidates = [
             self.project_root / ".harness" / "graphs" / f"{subgraph_id}.json",
             self.project_root / ".harness" / f"{subgraph_id}.json",

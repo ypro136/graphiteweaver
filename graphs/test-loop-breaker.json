@@ -1,0 +1,85 @@
+{
+  "id": "test-loop-breaker",
+  "name": "Loop Breaker Test",
+  "description": "Test graph with loop exceeding soft limit to trigger forced verification injection",
+  "version": 3,
+  "nodes": [
+    {
+      "id": "reasoner",
+      "type": "reasoner",
+      "position": { "x": 0, "y": 0 },
+      "config": { "description": "Reasoner that produces different outputs each iteration", "reasoningMode": "analytical" },
+      "inputs": [{ "id": "task", "type": "string", "name": "task" }, { "id": "context", "type": "string", "name": "context" }],
+      "outputs": [{ "id": "reasoning", "type": "string", "name": "reasoning" }]
+    },
+    {
+      "id": "coder",
+      "type": "coder",
+      "position": { "x": 200, "y": 0 },
+      "config": { "description": "Coder implementing action", "enforceSingleUnit": true },
+      "inputs": [{ "id": "context", "type": "string", "name": "context" }],
+      "outputs": [{ "id": "files", "type": "array", "name": "files" }]
+    },
+    {
+      "id": "verification",
+      "type": "verification",
+      "position": { "x": 400, "y": 0 },
+      "config": {
+        "description": "Verification that fails to trigger loop continuation",
+        "question": {
+          "id": "q1",
+          "prompt": "Does the implementation satisfy the acceptance criteria?",
+          "options": [
+            { "id": "opt-pass", "label": "Yes" },
+            { "id": "opt-fail", "label": "No" }
+          ]
+        },
+        "correctOptionId": "opt-fail",
+        "threshold": 0.5,
+        "minConfidence": 0
+      },
+      "dynamicPorts": {
+        "outputs": [
+          { "id": "opt-pass", "name": "Pass", "type": "any", "description": "Answer option Pass" },
+          { "id": "opt-fail", "name": "Fail", "type": "any", "description": "Answer option Fail" }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    { "id": "e1", "source": "reasoner", "sourceHandle": "reasoning", "target": "coder", "targetHandle": "context", "condition": "success" },
+    { "id": "e2", "source": "coder", "sourceHandle": "files", "target": "verification", "targetHandle": "errors", "condition": "success" },
+    {
+      "id": "e3",
+      "source": "verification",
+      "sourceHandle": "always",
+      "target": "reasoner",
+      "targetHandle": "context",
+      "condition": "always",
+      "loop": true,
+      "loopBreaker": {
+        "maxIterations": 5,
+        "progressThreshold": 0.1,
+        "forcedNodeType": "verification",
+        "softLimit": 3,
+        "progressMetric": "outputChange"
+      }
+    }
+  ],
+  "viewport": { "x": 0, "y": 0, "zoom": 1 },
+  "metadata": {
+    "author": "Harness",
+    "tags": ["test", "loop-breaker", "acceptance-test"],
+    "entryPoints": ["reasoner"],
+    "globalConfig": {
+      "defaultRetryPolicy": {
+        "maxAttempts": 10,
+        "baseDelayMs": 1000,
+        "maxDelayMs": 30000,
+        "backoffMultiplier": 2
+      }
+    }
+  },
+  "createdAt": 1700000000000,
+  "updatedAt": 1700000000000
+}

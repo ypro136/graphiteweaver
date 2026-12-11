@@ -45,19 +45,19 @@ export function CheckpointsPage() {
   const handleDelete = async (checkpointId: string) => {
     try {
       await deleteCheckpoint(checkpointId);
-      addToast('Checkpoint deleted', 'success');
+      addToast({ message: 'Checkpoint deleted', type: 'success' });
       await load();
     } catch (err) {
-      addToast(err instanceof Error ? err.message : 'Failed to delete checkpoint', 'error');
+      addToast({ message: err instanceof Error ? err.message : 'Failed to delete checkpoint', type: 'error' });
     }
   };
 
   const handleRestore = async (checkpointId: string) => {
     try {
       await restoreCheckpoint(checkpointId);
-      addToast('Checkpoint restored', 'success');
+      addToast({ message: 'Checkpoint restored', type: 'success' });
     } catch (err) {
-      addToast(err instanceof Error ? err.message : 'Failed to restore checkpoint', 'error');
+      addToast({ message: err instanceof Error ? err.message : 'Failed to restore checkpoint', type: 'error' });
     }
   };
 
@@ -65,19 +65,19 @@ export function CheckpointsPage() {
     try {
       // Resume graph execution from checkpoint
       await run(graphMeta.id, checkpointId);
-      addToast(`Resumed from checkpoint ${checkpointId}`, 'success');
+      addToast({ message: `Resumed from checkpoint ${checkpointId}`, type: 'success' });
     } catch (err) {
-      addToast(err instanceof Error ? err.message : 'Failed to resume from checkpoint', 'error');
+      addToast({ message: err instanceof Error ? err.message : 'Failed to resume from checkpoint', type: 'error' });
     }
   };
 
   const handlePrune = async () => {
     try {
       await pruneCheckpoints(30);
-      addToast('Checkpoints older than 30 days pruned', 'success');
+      addToast({ message: 'Checkpoints older than 30 days pruned', type: 'success' });
       await load();
     } catch (err) {
-      addToast(err instanceof Error ? err.message : 'Failed to prune checkpoints', 'error');
+      addToast({ message: err instanceof Error ? err.message : 'Failed to prune checkpoints', type: 'error' });
     }
   };
 

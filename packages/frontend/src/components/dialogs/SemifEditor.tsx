@@ -47,7 +47,7 @@ export function SemifEditor({ nodeId, isOpen, onClose }: SemifEditorProps) {
       data: {
         ...patch,
         dynamicPorts: { outputs: deriveVerificationOptionPorts(nextConfig) },
-      },
+      } as Partial<import('@graphiteweaver/shared').Node>,
     });
   };
 
@@ -58,7 +58,7 @@ export function SemifEditor({ nodeId, isOpen, onClose }: SemifEditorProps) {
       data: {
         question: nextQuestion,
         dynamicPorts: { outputs: deriveVerificationOptionPorts(nextConfig) },
-      },
+      } as Partial<import('@graphiteweaver/shared').Node>,
     });
   };
 

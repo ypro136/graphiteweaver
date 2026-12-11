@@ -1,5 +1,5 @@
 /**
- * Browser-compatible entry point for @graphiteweaver/shared.
+ * Browser-compatible entry point for @harness/shared.
  * Re-exports all types and browser-compatible utilities.
  */
 

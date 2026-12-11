@@ -107,7 +107,8 @@ async def test_node_retry_reports_configured_limit(tmp_path: Path) -> None:
     """node:retrying uses loopBreakers.maxRetries, not a hardcoded 3 (FR-020)."""
 
     (tmp_path / ".harness").mkdir()
-    (tmp_path / ".harness" / "config.yaml").write_text("loopBreakers:\n  max_retries: 5\n")
+    (tmp_path / ".graphiteweaver").mkdir()
+    (tmp_path / ".graphiteweaver" / "config.yaml").write_text("loopBreakers:\n  max_retries: 5\n")
     handler = MessageHandler(str(tmp_path))
     handler.failed_runs["run-retry"] = {
         "graph_id": "core-flow",

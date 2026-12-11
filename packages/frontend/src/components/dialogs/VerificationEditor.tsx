@@ -58,7 +58,7 @@ export function VerificationEditor({ nodeId, isOpen, onClose }: VerificationEdit
         ...patch,
         dynamicPorts: { outputs: deriveVerificationOptionPorts(nextConfig) },
       },
-    });
+    } as Partial<import('@graphiteweaver/shared').Node>);
   };
 
   const updateQuestion = (questionPatch: Partial<VerificationConfig['question']>) => {
@@ -69,7 +69,7 @@ export function VerificationEditor({ nodeId, isOpen, onClose }: VerificationEdit
         question: nextQuestion,
         dynamicPorts: { outputs: deriveVerificationOptionPorts(nextConfig) },
       },
-    });
+    } as Partial<import('@graphiteweaver/shared').Node>);
   };
 
   const updateOptionLabel = (optionId: string, label: string) => {

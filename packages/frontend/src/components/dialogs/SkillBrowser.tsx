@@ -14,63 +14,57 @@ interface SkillBrowserProps {
 }
 
 const SKILL_SOURCES = [
+  // Built-in skills (bundled with Harness)
+  {
+    key: 'builtin',
+    scope: 'builtin',
+    label: 'Built-in Skills',
+    description: 'Skills bundled with GraphiteWeaver',
+    path: 'builtin://',
+  },
   // Global paths (lower priority)
   {
     key: 'claude:global',
-    source: 'claude',
-    scope: 'global',
+    scope: 'claude-global',
     label: 'Claude Skills (Global)',
     description: 'Global Claude Code skills',
     path: '~/.claude/skills',
   },
   {
     key: 'opencode:global',
-    source: 'opencode',
-    scope: 'global',
+    scope: 'opencode-global',
     label: 'OpenCode Skills (Global)',
     description: 'Global OpenCode skills',
     path: '~/.config/opencode/skills',
   },
   {
-    key: 'harness:global',
-    source: 'harness',
+    key: 'graphiteweaver:global',
     scope: 'global',
-    label: 'Harness Built-in (Global)',
-    description: 'Global Harness skills',
+    label: 'GraphiteWeaver Skills (Global)',
+    description: 'Global GraphiteWeaver skills',
     path: '~/.config/graphiteweaver/skills',
   },
   // Project paths (higher priority - override global)
   {
     key: 'claude:project',
-    source: 'claude',
-    scope: 'project',
+    scope: 'claude-project',
     label: 'Claude Skills (Project)',
     description: 'Project Claude Code skills',
     path: '.claude/skills',
   },
   {
     key: 'opencode:project',
-    source: 'opencode',
-    scope: 'project',
+    scope: 'opencode-project',
     label: 'OpenCode Skills (Project)',
     description: 'Project OpenCode skills',
     path: '.opencode/skills',
   },
   {
-    key: 'harness:project',
-    source: 'harness',
+    key: 'graphiteweaver:project',
     scope: 'project',
-    label: 'Harness Skills (Project)',
-    description: 'Project Harness skills',
+    label: 'GraphiteWeaver Skills (Project)',
+    description: 'Project GraphiteWeaver skills',
     path: '.graphiteweaver/skills',
-  },
-  {
-    key: 'config:project',
-    source: 'config',
-    scope: 'project',
-    label: 'Config Skills (Project)',
-    description: 'Project config skills',
-    path: '.config/graphiteweaver/skills',
   },
 ];
 
@@ -96,10 +90,10 @@ export function SkillBrowser({ isOpen, onClose, projectRoot, onLoadSkill }: Skil
     try {
       const skills = await discoverSkills(projectRoot);
 
-      // Group by source:scope
+      // Group by scope (new combined field)
       const grouped: Record<string, DiscoveredSkill[]> = {};
       for (const skill of skills) {
-        const key = `${skill.source}:${skill.scope}`;
+        const key = skill.scope;
         if (!grouped[key]) grouped[key] = [];
         grouped[key].push(skill);
       }
@@ -107,7 +101,7 @@ export function SkillBrowser({ isOpen, onClose, projectRoot, onLoadSkill }: Skil
       const newGroups: SkillGroup[] = SKILL_SOURCES.map(s => ({
         source: s.key,
         label: s.label,
-        skills: grouped[s.key] || [],
+        skills: grouped[s.scope] || [],
         loading: false,
         expanded: false,
       }));
@@ -279,7 +273,7 @@ export function SkillBrowser({ isOpen, onClose, projectRoot, onLoadSkill }: Skil
                         <BookOpen className="h-5 w-5 text-primary" />
                         <h3 className="font-semibold truncate">{selectedSkill.name}</h3>
                         <span className="text-xs px-2 py-0.5 bg-primary/10 text-primary rounded">
-                          {selectedSkill.source}
+                          {selectedSkill.scope}
                         </span>
                         {!!(selectedSkill.frontmatter as Record<string, unknown>)?.autoInvoke && (
                           <span className="text-xs px-2 py-0.5 bg-green-100 text-green-700 rounded">

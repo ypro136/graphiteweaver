@@ -44,7 +44,16 @@ export interface NodeSimulationConfig {
 
 export interface RunLogEntry {
   timestamp: number;
-  phase: 'START' | 'NODE_START' | 'NODE_COMPLETED' | 'NODE_FAILED' | 'EDGE_TRAVERSED' | 'LOOP_TRAVERSAL' | 'FANOUT_EXPANSION' | 'CHECKPOINT' | 'END';
+  phase:
+    | 'START'
+    | 'NODE_START'
+    | 'NODE_COMPLETED'
+    | 'NODE_FAILED'
+    | 'EDGE_TRAVERSED'
+    | 'LOOP_TRAVERSAL'
+    | 'FANOUT_EXPANSION'
+    | 'CHECKPOINT'
+    | 'END';
   nodeId?: string;
   nodeType?: string;
   message: string;
@@ -125,7 +134,9 @@ export class RunReporter {
   constructor(graph: GraphDefinition, options: RunReportOptions = {}) {
     this.graph = graph;
     this.options = options;
-    this.runId = options.randomSeed ? `run-${options.randomSeed}-${Date.now()}` : `run-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    this.runId = options.randomSeed
+      ? `run-${options.randomSeed}-${Date.now()}`
+      : `run-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     this.startTime = Date.now();
     this.simulationConfig = options.simulationConfig || this.getDefaultSimulationConfig();
     this.random = this.createRandom(options.randomSeed);
@@ -218,7 +229,11 @@ export class RunReporter {
   /**
    * Record node execution start
    */
-  recordNodeStart(nodeId: string, nodeType: string, contextSnapshot?: Record<string, unknown>): void {
+  recordNodeStart(
+    nodeId: string,
+    nodeType: string,
+    contextSnapshot?: Record<string, unknown>
+  ): void {
     let summary = this.nodeSummaries.get(nodeId);
     if (!summary) {
       summary = {
@@ -237,13 +252,25 @@ export class RunReporter {
     summary.lastStatus = 'running';
     if (!summary.firstStartTime) summary.firstStartTime = Date.now();
 
-    this.log('NODE_START', { nodeId, nodeType, message: 'Node started', contextSnapshot, metadata: { nodeType } });
+    this.log('NODE_START', {
+      nodeId,
+      nodeType,
+      message: 'Node started',
+      contextSnapshot,
+      metadata: { nodeType },
+    });
   }
 
   /**
    * Record node completion
    */
-  recordNodeComplete(nodeId: string, nodeType: string, outputValues: Record<string, unknown>, duration: number, contextSnapshot?: Record<string, unknown>): void {
+  recordNodeComplete(
+    nodeId: string,
+    nodeType: string,
+    outputValues: Record<string, unknown>,
+    duration: number,
+    contextSnapshot?: Record<string, unknown>
+  ): void {
     let summary = this.nodeSummaries.get(nodeId);
     if (!summary) {
       summary = {
@@ -266,7 +293,13 @@ export class RunReporter {
       summary.outputs.set(key, value);
     }
 
-    this.log('NODE_COMPLETED', { nodeId, nodeType, message: `Node completed in ${duration}ms`, outputValues, metadata: { duration } });
+    this.log('NODE_COMPLETED', {
+      nodeId,
+      nodeType,
+      message: `Node completed in ${duration}ms`,
+      outputValues,
+      metadata: { duration },
+    });
   }
 
   /**
@@ -291,17 +324,36 @@ export class RunReporter {
     summary.lastStatus = 'failed';
     summary.totalDuration += duration;
     summary.errors.push(error.message);
-    this.log('NODE_FAILED', { nodeId, nodeType, message: `Node failed: ${error.message}`, metadata: { error: error.message, duration } });
+    this.log('NODE_FAILED', {
+      nodeId,
+      nodeType,
+      message: `Node failed: ${error.message}`,
+      metadata: { error: error.message, duration },
+    });
   }
 
   /**
    * Record edge traversal
    */
-  recordEdgeTraversal(edge: { source: string; target: string; sourceHandle?: string; targetHandle?: string; loop?: boolean }, contextSnapshot?: Record<string, unknown>): void {
+  recordEdgeTraversal(
+    edge: {
+      source: string;
+      target: string;
+      sourceHandle?: string;
+      targetHandle?: string;
+      loop?: boolean;
+    },
+    contextSnapshot?: Record<string, unknown>
+  ): void {
     if (edge.loop) this.loopTraversals++;
     this.log('EDGE_TRAVERSED', {
       message: `Edge traversed: ${edge.source} -> ${edge.target}`,
-      edgeInfo: { source: edge.source, target: edge.target, handle: edge.sourceHandle || '', loop: edge.loop || false },
+      edgeInfo: {
+        source: edge.source,
+        target: edge.target,
+        handle: edge.sourceHandle || '',
+        loop: edge.loop || false,
+      },
       contextSnapshot,
       metadata: { loop: edge.loop },
     });
@@ -312,7 +364,10 @@ export class RunReporter {
    */
   recordFanoutExpansion(fanoutNodeId: string, itemCount: number, groupName: string): void {
     this.fanoutExpansions++;
-    this.log('FANOUT_EXPANSION', { message: `Fan-out expanded: ${itemCount} items`, metadata: { fanoutNodeId, itemCount, groupName } });
+    this.log('FANOUT_EXPANSION', {
+      message: `Fan-out expanded: ${itemCount} items`,
+      metadata: { fanoutNodeId, itemCount, groupName },
+    });
   }
 
   /**
@@ -320,7 +375,10 @@ export class RunReporter {
    */
   recordLoopTraversal(sourceNodeId: string, targetNodeId: string, traversalCount: number): void {
     this.loopTraversals++;
-    this.log('LOOP_TRAVERSAL', { message: `Loop traversal ${traversalCount}`, metadata: { source: sourceNodeId, target: targetNodeId, traversalCount } });
+    this.log('LOOP_TRAVERSAL', {
+      message: `Loop traversal ${traversalCount}`,
+      metadata: { source: sourceNodeId, target: targetNodeId, traversalCount },
+    });
   }
 
   /**
@@ -336,21 +394,29 @@ export class RunReporter {
   recordContextSnapshot(context: Record<string, unknown>): void {
     this.contextHistory.push({
       timestamp: Date.now(),
-      context: { ...context }
+      context: { ...context },
     });
   }
 
   /**
    * Simulate node execution with randomness (for simulation mode)
    */
-  simulateNode(nodeType: string, config: Record<string, unknown>, inputs: Record<string, unknown>, nodeId: string): {
+  simulateNode(
+    nodeType: string,
+    config: Record<string, unknown>,
+    inputs: Record<string, unknown>,
+    nodeId: string
+  ): {
     outputValues: Record<string, unknown>;
     status: 'completed' | 'failed';
     logMessage: string;
     duration: number;
     error?: Error;
   } {
-    const config_ = this.simulationConfig.nodeTypes[nodeId] || this.simulationConfig.nodeTypes[config.type as string] || {};
+    const config_ =
+      this.simulationConfig.nodeTypes[nodeId] ||
+      this.simulationConfig.nodeTypes[config.type as string] ||
+      {};
     const startTime = Date.now();
 
     let outputValues: Record<string, unknown> = {};
@@ -372,7 +438,9 @@ export class RunReporter {
         logMessage = 'reasoner reasoned';
         break;
       case 'coder':
-        outputValues = { files: [{ path: 'main.py', operation: 'write', content: '# Implementation' }] };
+        outputValues = {
+          files: [{ path: 'main.py', operation: 'write', content: '# Implementation' }],
+        };
         logMessage = 'coder called';
         break;
       case 'verification': {
@@ -395,15 +463,19 @@ export class RunReporter {
         // Random option selection based on config
         const semifConfig = config as any;
         const options = semifConfig.question?.options || [];
-        const optionProbabilities = (this.simulationConfig.nodeTypes['semif'] as any)?.optionProbabilities || {};
+        const optionProbabilities =
+          (this.simulationConfig.nodeTypes['semif'] as any)?.optionProbabilities || {};
         const optionsWithProb = options.map((opt: any) => ({
           ...opt,
-          probability: optionProbabilities[opt.id] || (1 / options.length)
+          probability: optionProbabilities[opt.id] || 1 / options.length,
         }));
         // Normalize probabilities
         const totalProb = optionsWithProb.reduce((sum: number, o: any) => sum + o.probability, 0);
-        const normalized = optionsWithProb.map((o: any) => ({ ...o, probability: o.probability / totalProb }));
-        
+        const normalized = optionsWithProb.map((o: any) => ({
+          ...o,
+          probability: o.probability / totalProb,
+        }));
+
         // Select option
         const rand = this.random();
         let cumProb = 0;
@@ -415,12 +487,12 @@ export class RunReporter {
             break;
           }
         }
-        
+
         const annotation = {
           selectedOptionId: selectedOption.id,
           selectedAnswer: selectedOption.label,
           confidence: 100,
-          simulated: true
+          simulated: true,
         };
         const received = {}; // would be inputs.errors or inputs.context
         const record = { ...received, semif: annotation };
@@ -437,11 +509,20 @@ export class RunReporter {
         logMessage = `text-input: ${config.text || ''}`;
         break;
       case 'text-append':
-        outputValues = { text: String(inputs.first || '') + String(config.separator || '') + String(inputs.second || '') };
+        outputValues = {
+          text:
+            String(inputs.first || '') +
+            String(config.separator || '') +
+            String(inputs.second || ''),
+        };
         logMessage = `text-append: ${outputValues.text}`;
         break;
       case 'array-fanout':
-        outputValues = { success: [], failure: [], always: { results: [], errors: [], succeeded: 0, failed: 0, total: 0 } };
+        outputValues = {
+          success: [],
+          failure: [],
+          always: { results: [], errors: [], succeeded: 0, failed: 0, total: 0 },
+        };
         logMessage = 'Array fan-out: expanded';
         break;
       case 'build-run':
@@ -453,7 +534,9 @@ export class RunReporter {
         logMessage = `file-getter: read ${config.operation || 'read_file'}`;
         break;
       case 'manipulate':
-        outputValues = { result: { success: true, path: inputs.path, operation: config.operation } };
+        outputValues = {
+          result: { success: true, path: inputs.path, operation: config.operation },
+        };
         logMessage = `manipulate ${config.operation || 'write'}`;
         break;
       case 'task-planner':
@@ -465,7 +548,12 @@ export class RunReporter {
         logMessage = 'subagent spawned';
         break;
       case 'skill-loader':
-        outputValues = { skill: { name: inputs.skillName || config.skillName, content: config.loadFull ? 'Full content' : 'Frontmatter only' } };
+        outputValues = {
+          skill: {
+            name: inputs.skillName || config.skillName,
+            content: config.loadFull ? 'Full content' : 'Frontmatter only',
+          },
+        };
         logMessage = 'skill-loader loaded skill';
         break;
       case 'memory-manager':
@@ -487,10 +575,16 @@ export class RunReporter {
 
     const duration = Date.now() - startTime;
     const shouldFail = this.random() < (config_.failureRate || 0);
-    
+
     if (shouldFail && config.type !== 'verification' && config.type !== 'semif') {
       const error = new Error(`Simulated failure for ${config.type}`);
-      return { outputValues: {}, status: 'failed', logMessage: `Simulated failure: ${error.message}`, duration: Date.now() - startTime, error };
+      return {
+        outputValues: {},
+        status: 'failed',
+        logMessage: `Simulated failure: ${error.message}`,
+        duration: Date.now() - startTime,
+        error,
+      };
     }
 
     return { outputValues, status: 'completed', logMessage, duration: Date.now() - startTime };
@@ -548,18 +642,28 @@ export class RunReporter {
         const error = payload.error as { message: string } | undefined;
         // For failed nodes, nodeType might be in the payload directly
         const actualNodeType = nodeType || 'unknown';
-        this.recordNodeFailed(nodeId!, actualNodeType, new Error(error?.message || 'Unknown error'), 0);
+        this.recordNodeFailed(
+          nodeId!,
+          actualNodeType,
+          new Error(error?.message || 'Unknown error'),
+          0
+        );
         break;
       }
       case 'execution:log': {
         // Execution log messages - we can record these as additional info
-        const logEntry = payload as { nodeId?: string; nodeType?: string; message?: string; metadata?: Record<string, unknown> };
+        const logEntry = payload as {
+          nodeId?: string;
+          nodeType?: string;
+          message?: string;
+          metadata?: Record<string, unknown>;
+        };
         if (logEntry?.nodeId && logEntry?.message) {
-          this.log('NODE_COMPLETED', { 
-            nodeId: logEntry.nodeId, 
+          this.log('NODE_COMPLETED', {
+            nodeId: logEntry.nodeId,
             nodeType: logEntry.nodeType,
             message: logEntry.message,
-            metadata: logEntry.metadata 
+            metadata: logEntry.metadata,
           });
         }
         break;
@@ -589,7 +693,9 @@ export class RunReporter {
     lines.push(`Status:       ${this.status}`);
     lines.push(`Started:      ${new Date(this.startTime).toLocaleString()}`);
     lines.push(`Ended:        ${this.endTime ? new Date(this.endTime!).toLocaleString() : 'N/A'}`);
-    lines.push(`Duration:     ${this.formatDuration(this.endTime ? this.endTime - this.startTime : Date.now() - this.startTime)}`);
+    lines.push(
+      `Duration:     ${this.formatDuration(this.endTime ? this.endTime - this.startTime : Date.now() - this.startTime)}`
+    );
     lines.push('');
 
     lines.push('-'.repeat(80));
@@ -606,8 +712,9 @@ export class RunReporter {
     lines.push('');
 
     // Fan-out summary if applicable
-    const fanoutNodes = Array.from(this.nodeSummaries.entries())
-      .filter(([, s]) => s.nodeId.includes('__fanout_'));
+    const fanoutNodes = Array.from(this.nodeSummaries.entries()).filter(([, s]) =>
+      s.nodeId.includes('__fanout_')
+    );
     if (fanoutNodes.length > 0) {
       lines.push('');
       lines.push('-'.repeat(80));
@@ -625,13 +732,19 @@ export class RunReporter {
     lines.push('-'.repeat(80));
     lines.push('NODE EXECUTION SUMMARY');
     lines.push('-'.repeat(80));
-    
+
     // Group by base node (without fanout suffix)
-    const baseNodes = new Map<string, { summary: NodeExecutionSummary | null; elements: NodeExecutionSummary[] }>();
+    const baseNodes = new Map<
+      string,
+      { summary: NodeExecutionSummary | null; elements: NodeExecutionSummary[] }
+    >();
     for (const [nodeId, summary] of this.nodeSummaries) {
       if (nodeId.includes('__fanout_')) {
         const baseId = nodeId.replace(/__fanout_\d+$/, '');
-        const existing = baseNodes.get(baseId) || { summary: this.nodeSummaries.get(baseId) ?? null, elements: [] };
+        const existing = baseNodes.get(baseId) || {
+          summary: this.nodeSummaries.get(baseId) ?? null,
+          elements: [],
+        };
         existing.elements.push(summary);
         baseNodes.set(baseId, existing);
       } else {
@@ -665,7 +778,13 @@ export class RunReporter {
         if (keyOutputs.size > 0) {
           lines.push(`    Outputs:`);
           for (const [key, value] of keyOutputs) {
-            const valStr = typeof value === 'object' ? JSON.stringify(value, null, 2).split('\n').map(l => `      ${l}`).join('\n') : String(value);
+            const valStr =
+              typeof value === 'object'
+                ? JSON.stringify(value, null, 2)
+                    .split('\n')
+                    .map(l => `      ${l}`)
+                    .join('\n')
+                : String(value);
             lines.push(`      ${key}: ${valStr}`);
           }
         }
@@ -673,7 +792,9 @@ export class RunReporter {
         // Base node never executed (only fan-out elements ran)
         lines.push('');
         lines.push(`  ${baseId} (fan-out group)`);
-        lines.push(`    Note: This node only executed as fan-out elements (${elements.length} elements)`);
+        lines.push(
+          `    Note: This node only executed as fan-out elements (${elements.length} elements)`
+        );
       }
       if (elements.length > 0) {
         lines.push(`    Fan-out Elements (${elements.length}):`);
@@ -681,9 +802,10 @@ export class RunReporter {
           const elNum = el.nodeId.match(/__fanout_(\d+)$/)?.[1] || '?';
           const decision = el.outputs.get('decision') as { approved?: boolean } | undefined;
           const approved = decision?.approved === true ? '✓' : '✗';
-          const outputStr = typeof el.outputs.get('decision') === 'object' 
-            ? JSON.stringify(el.outputs.get('decision')) 
-            : String(el.outputs.get('decision') || '');
+          const outputStr =
+            typeof el.outputs.get('decision') === 'object'
+              ? JSON.stringify(el.outputs.get('decision'))
+              : String(el.outputs.get('decision') || '');
           lines.push(`      Element ${elNum}: ${approved} ${outputStr}`);
         }
       }
@@ -697,7 +819,9 @@ export class RunReporter {
     for (const entry of this.logEntries) {
       const time = new Date(entry.timestamp).toLocaleTimeString();
       const nodeInfo = entry.nodeId ? ` ${entry.nodeType || ''}:${entry.nodeId}` : '';
-      const edgeInfo = entry.edgeInfo ? `  ${entry.edgeInfo.source} -> ${entry.edgeInfo.target}${entry.edgeInfo.loop ? ' (LOOP)' : ''}` : '';
+      const edgeInfo = entry.edgeInfo
+        ? `  ${entry.edgeInfo.source} -> ${entry.edgeInfo.target}${entry.edgeInfo.loop ? ' (LOOP)' : ''}`
+        : '';
       lines.push(`[${time}]${nodeInfo}${edgeInfo} ${entry.phase}: ${entry.message}`);
     }
 
@@ -705,7 +829,7 @@ export class RunReporter {
     lines.push('-'.repeat(80));
     lines.push('FINAL CONTEXT (deduplicated)');
     lines.push('-'.repeat(80));
-    
+
     // Deduplicate context: keep only base keys (not _success/_always/_failure)
     const dedupedContext: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(this.finalContext || {})) {
@@ -713,11 +837,15 @@ export class RunReporter {
         dedupedContext[key] = value;
       }
     }
-    
+
     for (const [key, value] of Object.entries(dedupedContext)) {
-      const valStr = typeof value === 'object' 
-        ? JSON.stringify(value, null, 2).split('\n').map(l => `    ${l}`).join('\n')
-        : String(value);
+      const valStr =
+        typeof value === 'object'
+          ? JSON.stringify(value, null, 2)
+              .split('\n')
+              .map(l => `    ${l}`)
+              .join('\n')
+          : String(value);
       lines.push(`  ${key}:`);
       lines.push(valStr);
     }
@@ -741,16 +869,22 @@ export class RunReporter {
   /**
    * Finalize and write report
    */
-  async finalize(status: 'COMPLETED' | 'FAILED' | 'STOPPED', finalContext: Record<string, unknown>): Promise<string> {
+  async finalize(
+    status: 'COMPLETED' | 'FAILED' | 'STOPPED',
+    finalContext: Record<string, unknown>
+  ): Promise<string> {
     this.endTime = Date.now();
     this.status = status;
     this.finalContext = finalContext;
-    
+
     // Calculate stats
     this.stats = {
       totalNodes: this.graph.nodes.length,
-      completedNodes: Array.from(this.nodeSummaries.values()).filter(s => s.lastStatus === 'completed').length,
-      failedNodes: Array.from(this.nodeSummaries.values()).filter(s => s.lastStatus === 'failed').length,
+      completedNodes: Array.from(this.nodeSummaries.values()).filter(
+        s => s.lastStatus === 'completed'
+      ).length,
+      failedNodes: Array.from(this.nodeSummaries.values()).filter(s => s.lastStatus === 'failed')
+        .length,
       totalEdges: this.graph.edges.length,
       loopTraversals: this.loopTraversals,
       fanoutExpansions: this.fanoutExpansions,
@@ -759,7 +893,7 @@ export class RunReporter {
     };
 
     const report = this.generateReport();
-    
+
     // Write to file if outputPath specified
     if (this.options.outputPath) {
       const fs = await import('fs');
@@ -790,7 +924,10 @@ export class ReportingExecutor {
   /**
    * Execute the graph and capture all events
    */
-  async *execute(graph: GraphDefinition, context: ExecutionContext): AsyncIterable<ProtocolMessage> {
+  async *execute(
+    graph: GraphDefinition,
+    context: ExecutionContext
+  ): AsyncIterable<ProtocolMessage> {
     for await (const message of this.executor.execute(graph, context)) {
       this.messages.push(message);
       this.reporter.processMessage(message, context);

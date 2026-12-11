@@ -1,0 +1,36 @@
+{
+  "id": "test-handle-mismatch",
+  "name": "Handle Mismatch Test",
+  "description": "Test graph with type mismatch: string output -> object input",
+  "version": 3,
+  "nodes": [
+    {
+      "id": "source",
+      "type": "prompt-engineer",
+      "position": { "x": 0, "y": 0 },
+      "config": { "description": "Source node with string output" },
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "id": "target",
+      "type": "object-to-string",
+      "position": { "x": 200, "y": 0 },
+      "config": { "description": "Target node expecting object input" },
+      "inputs": [],
+      "outputs": []
+    }
+  ],
+  "edges": [
+    { "id": "e1", "source": "source", "sourceHandle": "task", "target": "target", "targetHandle": "input", "condition": "success" }
+  ],
+  "viewport": { "x": 0, "y": 0, "zoom": 1 },
+  "metadata": {
+    "author": "Harness",
+    "tags": ["test", "handle-mismatch", "acceptance-test"],
+    "entryPoints": ["source"],
+    "globalConfig": {}
+  },
+  "createdAt": 1700000000000,
+  "updatedAt": 1700000000000
+}

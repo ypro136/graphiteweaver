@@ -30,9 +30,9 @@ def _clear_cache() -> None:
 
 
 def write_skill(project_root: Path) -> Path:
-    skills_dir = project_root / ".harness" / "skills"
+    skills_dir = project_root / ".harness" / "skills" / "test-skill"
     skills_dir.mkdir(parents=True)
-    skill_file = skills_dir / "test-skill.md"
+    skill_file = skills_dir / "SKILL.md"
     skill_file.write_text(SKILL_BODY, encoding="utf-8")
     return skill_file
 
@@ -45,7 +45,7 @@ async def test_discovery_returns_frontmatter_only(tmp_path: Path) -> None:
     skills = await discover_skills(str(tmp_path))
 
     skill = next(item for item in skills if item["name"] == "test-skill")
-    assert skill["source"] == "harness"
+    assert skill["source"] == "graphiteweaver"
     assert skill["frontmatter"]["description"] == "A test skill"
     assert skill["frontmatter"]["version"] == "2.0.0"
     assert skill["frontmatter"]["tags"] == ["alpha", "beta"]

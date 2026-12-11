@@ -118,6 +118,12 @@ class CallCoderTracker:
             "violations": list(self.violations),
         }
 
+    def clear_planner_violations(self) -> None:
+        """Clear planner violations after they have been handled by forced call_coder injection."""
+        self.violations = [
+            violation for violation in self.violations if not violation.startswith("[planner]")
+        ]
+
     def validate(self) -> dict[str, Any]:
         violations = list(self.violations)
         if self.current_call is not None:

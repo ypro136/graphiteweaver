@@ -1,58 +1,14 @@
 import * as path from 'path';
 import * as fs from 'fs';
 import { Command } from 'commander';
-import { createInteractiveApprovalHandler } from '../utils/approval.js';
-import { createDaemonClient, executeGraphViaDaemon } from '../utils/daemon-client.js';
 import { createProjectResolver } from '../utils/project-resolver.js';
-import type { ExecutionLogEntry } from '@graphiteweaver/shared';
-import { GraphExecutor, RunReporter, ReportingExecutor } from '@graphiteweaver/graph-executor';
+import { createDaemonClient } from '../utils/daemon-client.js';
 import type { GraphDefinition, ExecutionContext } from '@graphiteweaver/shared';
-import type { SimulationConfig, RunReportOptions } from '@graphiteweaver/graph-executor';
-
-interface RunResult {
-  success: boolean;
-  log: ExecutionLogEntry[];
-  error?: string;
-}
+import type { SimulationConfig } from '@graphiteweaver/graph-executor';
 
 interface CheckpointInfoPayload {
   id: string;
   graphId?: string;
-}
-
-interface ValidationPayload {
-  valid: boolean;
-  errors?: Array<{ message: string }>;
-  warnings?: Array<{ message: string }>;
-}
-
-function printResult(result: RunResult, duration: number, isJson: boolean): void {
-  if (isJson) {
-    console.log(
-      JSON.stringify({
-        success: result.success,
-        duration,
-        log: result.log,
-        error: result.error,
-      })
-    );
-    return;
-  }
-
-  if (result.success) {
-    console.log(`\n✅ Graph completed successfully in ${duration}ms`);
-  } else {
-    console.log(`\n❌ Graph failed after ${duration}ms`);
-    if (result.error) console.log(`   Error: ${result.error}`);
-  }
-
-  if (result.log.length > 0) {
-    console.log('\n📋 Execution Log:');
-    for (const entry of result.log) {
-      const time = new Date(entry.timestamp).toLocaleTimeString();
-      console.log(`  [${time}] ${entry.nodeType}: ${entry.message}`);
-    }
-  }
 }
 
 export const runReportCommand = new Command('run:report')
@@ -62,7 +18,10 @@ export const runReportCommand = new Command('run:report')
   .option('-r, --resume <CHECKPOINT_ID>', 'Resume from checkpoint')
   .option('--continue', 'Continue last run in project')
   .option('--vars <KEY=VALUE>...', 'Initial variables (repeatable)')
-  .option('--output <PATH>', 'Output file path for the report (default: .graphiteweaver/runs/<run-id>/report.txt)')
+  .option(
+    '--output <PATH>',
+    'Output file path for the report (default: .graphiteweaver/runs/<run-id>/report.txt)'
+  )
   .option('--seed <NUMBER>', 'Random seed for reproducible simulation')
   .option('--config <PATH>', 'Simulation config JSON file')
   .option('--vars-file <PATH>', 'Initial variables from JSON file')
@@ -70,8 +29,6 @@ export const runReportCommand = new Command('run:report')
   .option('--simulate-all', 'Simulate all nodes locally (no daemon)')
   .option('--include-full-context', 'Include full context snapshots in report')
   .action(async (taskPrompt, options) => {
-    const isJson = false; // Force human-readable output
-
     try {
       // Resolve project root
       const projectResolver = createProjectResolver();
@@ -116,10 +73,9 @@ export const runReportCommand = new Command('run:report')
         const infoClient = createDaemonClient({ projectRoot });
         try {
           await infoClient.start();
-          const response = await infoClient.sendAndWait(
-            'checkpoint:show',
-            { checkpointId: resumeFrom }
-          );
+          const response = await infoClient.sendAndWait('checkpoint:show', {
+            checkpointId: resumeFrom,
+          });
           const info = response.payload as { graphId?: string };
           if (info?.graphId) {
             graphId = info.graphId;
@@ -160,7 +116,10 @@ export const runReportCommand = new Command('run:report')
         const graphContent = fs.readFileSync(graphPath, 'utf-8');
         graphDef = JSON.parse(graphContent);
       } else if (fs.existsSync(path.join(projectRoot, 'graphs', `${graphId}.json`))) {
-        const graphContent = fs.readFileSync(path.join(projectRoot, 'graphs', `${graphId}.json`), 'utf-8');
+        const graphContent = fs.readFileSync(
+          path.join(projectRoot, 'graphs', `${graphId}.json`),
+          'utf-8'
+        );
         graphDef = JSON.parse(graphContent);
       } else {
         console.error(`❌ Graph not found: ${graphId}`);
@@ -188,7 +147,8 @@ export const runReportCommand = new Command('run:report')
       const graph = graphDef as GraphDefinition;
 
       // Create RunReporter
-      const { RunReporter: RunReporterClass, ReportingExecutor } = await import('@graphiteweaver/graph-executor');
+      const { RunReporter: RunReporterClass, ReportingExecutor } =
+        await import('@graphiteweaver/graph-executor');
       const runReporter = new RunReporterClass(graph, {
         outputPath,
         includeFullContext: options.includeFullContext,
@@ -224,7 +184,8 @@ export const runReportCommand = new Command('run:report')
 
       // Run the graph through the reporting executor
       try {
-        for await (const message of reportingExecutor.execute(graph, executionContext)) {
+        for await (const _message of reportingExecutor.execute(graph, executionContext)) {
+          void _message;
           // Messages are processed by the ReportingExecutor and yielded
         }
 
@@ -232,13 +193,11 @@ export const runReportCommand = new Command('run:report')
         await runReporter.finalize('COMPLETED', executionContext.variables);
         console.log(`\n📊 Report saved to: ${outputPath}`);
         console.log(`✅ Graph execution completed`);
-        
       } catch (error) {
         console.error('Execution error:', error);
         await runReporter.finalize('FAILED', executionContext.variables);
         throw error;
       }
-
     } catch (error) {
       console.error(`\n❌ Error: ${error}`);
       process.exit(1);

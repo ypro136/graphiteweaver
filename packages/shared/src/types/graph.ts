@@ -2,6 +2,20 @@ import type { ID, NodePosition, NodeStatus, EdgeCondition } from './execution-ba
 import type { NodeConfig, DynamicPortSet } from './nodes.js';
 import type { RetryPolicy, BudgetConfig } from './config.js';
 
+/** Configuration for loop breaker on a loop edge (per data-model.md). */
+export interface LoopBreakerConfig {
+  /** Hard limit on loop iterations. */
+  maxIterations: number;
+  /** Minimum progress per iteration to avoid forced node injection (0..1). */
+  progressThreshold: number;
+  /** Node type to inject on soft limit: 'verification' | 'call_coder'. */
+  forcedNodeType: 'verification' | 'call_coder';
+  /** Iterations before forced node injection (default: maxIterations - 5). */
+  softLimit?: number;
+  /** How to measure progress. */
+  progressMetric?: 'outputChange' | 'tokenUsage' | 'stepCount';
+}
+
 export type { NodeStatus, EdgeCondition } from './execution-base.js';
 export type { NodeConfig } from './nodes.js';
 export type { RetryPolicy, BudgetConfig } from './config.js';
@@ -124,6 +138,12 @@ export interface GraphEdge {
 
   /** Whether to include the last execution log message (for contextMode: 'full') */
   includeLastMessage?: boolean;
+
+  /**
+   * Loop breaker configuration for loop edges (loop: true).
+   * When present, the loop execution is bounded by these limits.
+   */
+  loopBreaker?: LoopBreakerConfig;
 }
 
 export interface GraphGlobalConfig {

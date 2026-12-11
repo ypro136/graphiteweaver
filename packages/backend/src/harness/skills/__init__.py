@@ -31,7 +31,7 @@ class DiscoveredSkill:
     """A discovered skill with metadata."""
     name: str
     path: str
-    source: str  # 'claude' | 'opencode' | 'harness' | 'config'
+    source: str  # 'claude' | 'opencode' | 'graphiteweaver' | 'config'
     scope: str   # 'global' | 'project'
     frontmatter: SkillFrontmatter
     has_content: bool
@@ -48,12 +48,70 @@ SKILL_DISCOVERY_PATHS = [
     # Project paths (higher priority - override global)
     ("project", "claude", Path("{project}") / ".claude" / "skills"),
     ("project", "opencode", Path("{project}") / ".opencode" / "skills"),
-    ("project", "harness", Path("{project}") / ".harness" / "skills"),
-    ("project", "config", Path("{project}") / ".config" / "harness" / "skills"),
+    ("project", "graphiteweaver", Path("{project}") / ".harness" / "skills"),
     # Global paths (lower priority)
     ("global", "claude", Path.home() / ".claude" / "skills"),
     ("global", "opencode", Path.home() / ".config" / "opencode" / "skills"),
-    ("global", "harness", Path.home() / ".config" / "harness" / "skills"),
+    ("global", "graphiteweaver", Path.home() / ".config" / "harness" / "skills"),
+]
+
+# Built-in skills bundled with Harness (7th path: builtin)
+BUILTIN_SKILLS = [
+    {
+        "name": "prompt-engineering",
+        "description": "Best practices for prompt engineering with LLMs",
+        "version": "1.0.0",
+        "author": "Harness Team",
+        "tags": ["prompt", "llm"],
+        "auto_invoke": False,
+        "triggers": [],
+        "dependencies": [],
+        "config": {},
+    },
+    {
+        "name": "code-review",
+        "description": "Guidelines for reviewing generated code",
+        "version": "1.0.0",
+        "author": "Harness Team",
+        "tags": ["code", "review"],
+        "auto_invoke": False,
+        "triggers": [],
+        "dependencies": [],
+        "config": {},
+    },
+    {
+        "name": "test-generation",
+        "description": "Patterns for generating unit tests",
+        "version": "1.0.0",
+        "author": "Harness Team",
+        "tags": ["test", "generation"],
+        "auto_invoke": False,
+        "triggers": [],
+        "dependencies": [],
+        "config": {},
+    },
+    {
+        "name": "debugging",
+        "description": "Techniques for debugging agent workflows",
+        "version": "1.0.0",
+        "author": "Harness Team",
+        "tags": ["debug", "workflow"],
+        "auto_invoke": False,
+        "triggers": [],
+        "dependencies": [],
+        "config": {},
+    },
+    {
+        "name": "security-audit",
+        "description": "Security audit checklist for generated code",
+        "version": "1.0.0",
+        "author": "Harness Team",
+        "tags": ["security", "audit"],
+        "auto_invoke": False,
+        "triggers": [],
+        "dependencies": [],
+        "config": {},
+    },
 ]
 
 # Cache for progressive disclosure
@@ -143,14 +201,17 @@ async def discover_skills(
             if not path.exists() or not path.is_dir():
                 continue
             
-            # Scan for .md files
-            for skill_file in path.glob("*.md"):
+            # Scan for SKILL.md files in subdirectories (skills are organized as skill-name/SKILL.md)
+            for skill_file in path.rglob("SKILL.md"):
                 try:
                     content = skill_file.read_text(encoding="utf-8")
                     mtime = skill_file.stat().st_mtime
                     
+                    # Use parent directory name as skill identifier for cache key
+                    skill_name = skill_file.parent.name
+                    
                     # Check cache
-                    cache_key = f"{scope}:{source}:{skill_file.name}"
+                    cache_key = f"{scope}:{source}:{skill_name}"
                     cached = _skill_cache.get(cache_key)
                     
                     ttl_valid = (
@@ -190,6 +251,23 @@ async def discover_skills(
                         "skill.load_error", path=str(skill_file), error=str(e)
                     )
                     continue
+        
+        # Add builtin skills (lowest priority - can be overridden by project/global)
+        for builtin in BUILTIN_SKILLS:
+            if builtin["name"] not in discovered:
+                frontmatter = SkillFrontmatter(**builtin)
+                skill = DiscoveredSkill(
+                    name=builtin["name"],
+                    path=f"builtin://{builtin['name']}",
+                    source="builtin",
+                    scope="builtin",
+                    frontmatter=frontmatter,
+                    has_content=True,
+                    mtime=0,
+                    cached_at=time.time(),
+                    content_hash="",
+                )
+                discovered[builtin["name"]] = skill
         
         # Convert to list of dicts (frontmatter only for progressive disclosure)
         return [

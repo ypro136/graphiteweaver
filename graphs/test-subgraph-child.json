@@ -1,0 +1,37 @@
+{
+  "id": "test-subgraph-child",
+  "name": "Subgraph Child Test",
+  "description": "Child subgraph that processes input and returns output",
+  "version": 3,
+  "nodes": [
+    {
+      "id": "input",
+      "type": "user-interaction",
+      "position": { "x": 0, "y": 0 },
+      "config": { "description": "Receives input from parent", "type": "input", "prompt": "Processing topic" },
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "id": "process",
+      "type": "reasoner",
+      "position": { "x": 200, "y": 0 },
+      "config": { "description": "Processes the topic", "reasoningMode": "analytical" },
+      "inputs": [],
+      "outputs": []
+    }
+  ],
+  "edges": [
+    { "id": "e1", "source": "input", "sourceHandle": "response", "target": "process", "targetHandle": "task", "condition": "success" }
+  ],
+  "config": { "entryNode": "input", "exitNode": "process" },
+  "viewport": { "x": 0, "y": 0, "zoom": 1 },
+  "metadata": {
+    "author": "Harness",
+    "tags": ["test", "subgraph", "acceptance-test", "child"],
+    "entryPoints": ["input"],
+    "globalConfig": {}
+  },
+  "createdAt": 1700000000000,
+  "updatedAt": 1700000000000
+}

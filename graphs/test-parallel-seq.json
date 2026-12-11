@@ -1,0 +1,61 @@
+{
+  "id": "test-parallel-seq",
+  "name": "Parallel Execution Test Sequential",
+  "description": "Test graph with fan-out to verify maxParallelNodes=1 enforcement",
+  "version": 3,
+  "nodes": [
+    {
+      "id": "root1",
+      "type": "prompt-engineer",
+      "position": { "x": 0, "y": -200 },
+      "config": { "description": "Parallel root 1", "temperature": 0.3, "maxTokens": 2048, "requireClarification": true }
+    },
+    {
+      "id": "root2",
+      "type": "prompt-engineer",
+      "position": { "x": 0, "y": -100 },
+      "config": { "description": "Parallel root 2", "temperature": 0.3, "maxTokens": 2048, "requireClarification": true }
+    },
+    {
+      "id": "root3",
+      "type": "prompt-engineer",
+      "position": { "x": 0, "y": 0 },
+      "config": { "description": "Parallel root 3", "temperature": 0.3, "maxTokens": 2048, "requireClarification": true }
+    },
+    {
+      "id": "root4",
+      "type": "prompt-engineer",
+      "position": { "x": 0, "y": 100 },
+      "config": { "description": "Parallel root 4", "temperature": 0.3, "maxTokens": 2048, "requireClarification": true }
+    },
+    {
+      "id": "root5",
+      "type": "prompt-engineer",
+      "position": { "x": 0, "y": 200 },
+      "config": { "description": "Parallel root 5", "temperature": 0.3, "maxTokens": 2048, "requireClarification": true }
+    },
+    {
+      "id": "join",
+      "type": "verification",
+      "position": { "x": 200, "y": 0 },
+      "config": { "description": "Join node after fan-out", "question": { "id": "q1", "prompt": "All tasks done?", "options": [{ "id": "opt-pass", "label": "Yes" }, { "id": "opt-fail", "label": "No" }] }, "correctOptionId": "opt-pass", "threshold": 0.5, "minConfidence": 0 }
+    }
+  ],
+  "edges": [
+    { "id": "e1", "source": "root1", "target": "join", "condition": "success" },
+    { "id": "e2", "source": "root2", "target": "join", "condition": "success" },
+    { "id": "e3", "source": "root3", "target": "join", "condition": "success" },
+    { "id": "e4", "source": "root4", "target": "join", "condition": "success" },
+    { "id": "e5", "source": "root5", "target": "join", "condition": "success" }
+  ],
+  "config": { "maxParallelNodes": 1 },
+  "viewport": { "x": 0, "y": 0, "zoom": 1 },
+  "metadata": {
+    "author": "Harness",
+    "tags": ["test", "parallel", "acceptance-test"],
+    "entryPoints": ["root1", "root2", "root3", "root4", "root5"],
+    "globalConfig": {}
+  },
+  "createdAt": 1700000000000,
+  "updatedAt": 1700000000000
+}

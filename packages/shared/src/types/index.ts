@@ -18,8 +18,10 @@ export type {
   GraphDefinition,
   NodeType,
   GraphNode,
+  GraphNode as Node, // Alias for frontend compatibility
   GraphEdge,
   GraphGlobalConfig,
+  LoopBreakerConfig,
   NodeConfig,
   RetryPolicy,
   BudgetConfig,
@@ -143,6 +145,16 @@ export type {
   RequestPayload,
   ResponsePayload,
   ApprovalDetails,
+  GraphPausedPayload,
+  GraphSavedPayload,
+  GraphValidatePayload,
+  GraphValidateResultPayload,
+  CheckpointShowPayload,
+  CheckpointDeletePayload,
+  CheckpointPrunePayload,
+  CheckpointPruneResultPayload,
+  ProjectGraphPayload,
+  ConfigUnsetPayload,
 } from './protocol.js';
 
 // Re-export protocol utilities (functions and constants)

@@ -1,0 +1,235 @@
+name: Acceptance Tests
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+env:
+  NODE_VERSION: '20'
+  PYTHON_VERSION: '3.11'
+
+jobs:
+  acceptance-tests:
+    name: Phase 1 Acceptance Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 8
+          run_install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build all packages
+        run: pnpm build
+
+      - name: Install backend
+        run: |
+          cd packages/backend
+          pip install -e .[dev]
+
+      # Core Flow Test
+      - name: Run core-flow acceptance test
+        run: |
+          pnpm --filter @graphiteweaver/cli run --graph ../graphs/core-flow.json
+
+      # Extended Flow Test (15 unique node types)
+      - name: Run extended-flow acceptance test
+        run: |
+          pnpm --filter @graphiteweaver/cli run --graph ../graphs/extended-flow.json
+
+      # Parallel Execution Test
+      - name: Run parallel execution test (maxParallelNodes=4)
+        run: |
+          pnpm --filter @graphiteweaver/cli run --graph ../graphs/test-parallel.json --verbose 2>&1 | head -50
+
+      # Parallel Sequential Execution Test
+      - name: Run parallel execution test (maxParallelNodes=1)
+        run: |
+          pnpm --filter @graphiteweaver/cli run --graph ../graphs/test-parallel-seq.json --verbose 2>&1 | head -50
+
+      # CODER-FIRST Enforcement Test
+      - name: Run CODER-FIRST enforcement test
+        run: |
+          pnpm --filter @graphiteweaver/cli run --graph ../graphs/test-coder-first.json 2>&1 | head -30
+
+      # Loop Breaker Test
+      - name: Run loop breaker test
+        run: |
+          pnpm --filter @graphiteweaver/cli run --graph ../graphs/test-loop-breaker.json 2>&1 | head -30
+
+      # Handle Validation Test
+      - name: Run handle validation test (expect failure)
+        run: |
+          pnpm --filter @graphiteweaver/cli run --graph ../graphs/test-handle-mismatch.json 2>&1 | grep -q "Handle type mismatch" || exit 1
+
+      # Graph Migration Test
+      - name: Run graph migration test
+        run: |
+          pnpm --filter @graphiteweaver/cli run --graph ../graphs/test-v1-graph.json
+
+      # Subgraph Execution Test
+      - name: Run subgraph execution test
+        run: |
+          pnpm --filter @graphiteweaver/cli run --graph ../graphs/test-subgraph-parent.json
+
+      # CLI Command Groups Smoke Test
+      - name: Run CLI command groups smoke test
+        run: |
+          pnpm --filter @graphiteweaver/cli graph list
+          pnpm --filter @graphiteweaver/cli project list
+          pnpm --filter @graphiteweaver/cli config show
+          pnpm --filter @graphiteweaver/cli skill list
+          pnpm --filter @graphiteweaver/cli checkpoint list
+          pnpm --filter @graphiteweaver/cli daemon status
+          pnpm --filter @graphiteweaver/cli doctor --json
+          pnpm --filter @graphiteweaver/cli version
+
+      # Skill Discovery Test (7 paths configured)
+      - name: Verify skill discovery works and returns skills
+        run: |
+          pnpm --filter @graphiteweaver/cli skill list --json | jq -e 'length > 0'
+
+      # Daemon Graceful Shutdown Test
+      - name: Test daemon graceful shutdown
+        run: |
+          timeout 30 pnpm --filter @graphiteweaver/cli daemon start &
+          DAEMON_PID=$!
+          sleep 3
+          kill -TERM $DAEMON_PID
+          wait $DAEMON_PID
+          echo "Daemon stopped gracefully"
+
+  acceptance-tests-matrix:
+    name: Acceptance Tests (Matrix)
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: ['20', '22']
+        python-version: ['3.11', '3.12']
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 8
+          run_install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: 'pnpm'
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build all packages
+        run: pnpm build
+
+      - name: Install backend
+        run: |
+          cd packages/backend
+          pip install -e .[dev]
+
+      # Core Flow Test
+      - name: Run core-flow acceptance test
+        run: |
+          pnpm --filter @graphiteweaver/cli run --graph ../graphs/core-flow.json
+
+      # Extended Flow Test (15 unique node types)
+      - name: Run extended-flow acceptance test
+        run: |
+          pnpm --filter @graphiteweaver/cli run --graph ../graphs/extended-flow.json
+
+      # Parallel Execution Test
+      - name: Run parallel execution test (maxParallelNodes=4)
+        run: |
+          pnpm --filter @graphiteweaver/cli run --graph ../graphs/test-parallel.json --verbose 2>&1 | head -50
+
+      # Parallel Sequential Execution Test
+      - name: Run parallel execution test (maxParallelNodes=1)
+        run: |
+          pnpm --filter @graphiteweaver/cli run --graph ../graphs/test-parallel-seq.json --verbose 2>&1 | head -50
+
+      # CODER-FIRST Enforcement Test
+      - name: Run CODER-FIRST enforcement test
+        run: |
+          pnpm --filter @graphiteweaver/cli run --graph ../graphs/test-coder-first.json 2>&1 | head -30
+
+      # Loop Breaker Test
+      - name: Run loop breaker test
+        run: |
+          pnpm --filter @graphiteweaver/cli run --graph ../graphs/test-loop-breaker.json 2>&1 | head -30
+
+      # Handle Validation Test
+      - name: Run handle validation test (expect failure)
+        run: |
+          pnpm --filter @graphiteweaver/cli run --graph ../graphs/test-handle-mismatch.json 2>&1 | grep -q "Handle type mismatch" || exit 1
+
+      # Graph Migration Test
+      - name: Run graph migration test
+        run: |
+          pnpm --filter @graphiteweaver/cli run --graph ../graphs/test-v1-graph.json
+
+      # Subgraph Execution Test
+      - name: Run subgraph execution test
+        run: |
+          pnpm --filter @graphiteweaver/cli run --graph ../graphs/test-subgraph-parent.json
+
+      # CLI Command Groups Smoke Test
+      - name: Run CLI command groups smoke test
+        run: |
+          pnpm --filter @graphiteweaver/cli graph list
+          pnpm --filter @graphiteweaver/cli project list
+          pnpm --filter @graphiteweaver/cli config show
+          pnpm --filter @graphiteweaver/cli skill list
+          pnpm --filter @graphiteweaver/cli checkpoint list
+          pnpm --filter @graphiteweaver/cli daemon status
+          pnpm --filter @graphiteweaver/cli doctor --json
+          pnpm --filter @graphiteweaver/cli version
+
+      # Skill Discovery Test (7 paths configured)
+      - name: Verify skill discovery works and returns skills
+        run: |
+          pnpm --filter @graphiteweaver/cli skill list --json | jq -e 'length > 0'
+
+      # Daemon Graceful Shutdown Test
+      - name: Test daemon graceful shutdown
+        run: |
+          timeout 30 pnpm --filter @graphiteweaver/cli daemon start &
+          DAEMON_PID=$!
+          sleep 3
+          kill -TERM $DAEMON_PID
+          wait $DAEMON_PID
+          echo "Daemon stopped gracefully"

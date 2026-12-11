@@ -29,12 +29,29 @@ class PromptEngineerNode(BaseNode):
 
 
 class PlannerNode(BaseNode):
-    """Planner node - creates execution plan from clarified task."""
+    """Planner node - creates execution plan from clarified task.
+
+    When requireCallCoder is true, includes files in steps to trigger CODER-FIRST validation.
+    This mirrors the TypeScript simulator behavior.
+    """
 
     async def execute(self, inputs: dict[str, Any], context: dict[str, Any]) -> SimulationResult:
         task = inputs.get("task", "No task")
+        require_call_coder = self.config.get("requireCallCoder", False) if self.config else False
+
+        # When requireCallCoder is true, include files in steps to trigger CODER-FIRST validation
+        # This simulates a planner that decomposes into multi-file work units
+        if require_call_coder:
+            steps = [
+                {"description": "Step 1", "files": ["file1.ts", "file2.ts"]},  # 2 files = violation
+                {"description": "Step 2", "files": ["file3.ts"]},
+                {"description": "Step 3", "files": ["file4.ts", "file5.ts", "file6.ts"]},  # 3 files = violation
+            ]
+        else:
+            steps = ["Step 1", "Step 2", "Step 3"]
+
         return SimulationResult(
-            output_values={"plan": {"steps": ["Analyze", "Implement", "Test"], "task": task}},
+            output_values={"plan": {"steps": steps, "task": task}},
             log_message=PLANNER_LOG,
             delay_ms=150,
         )

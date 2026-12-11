@@ -98,6 +98,7 @@ class GraphEdge(BaseModel):
     hidden: bool = False
     dataType: str | None = None
     loop: bool = False
+    loopBreaker: dict[str, Any] | None = None
     contextMode: Literal['full', 'lastMessage', 'none', 'custom'] = 'full'
     contextKeys: list[str] = Field(default_factory=list)
     includeLastMessage: bool = False
